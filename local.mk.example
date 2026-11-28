@@ -7,4 +7,4 @@ OUT  = D:/ws/shuttlecraft-out
 DEST = C:/Tools/Shuttlecraft
 
 # Repo for `make bench-status`.
-# STATUS_REPO = D:/ws/some-big-repo
+STATUS_REPO = H:/ws/UnrealEngine
