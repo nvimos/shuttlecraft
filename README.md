@@ -57,6 +57,13 @@ winget uninstall --id Git.Git -e   # if installed: the machine PATH wins over th
 `~/.gitconfig`, SSH keys and saved credentials are not touched. To update, close every Git
 Bash and unpack the new release over the old folder.
 
+Uninstall:
+
+```powershell
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -Uninstall   # PATH entry and Terminal profile
+Remove-Item -Recurse -Force C:\Tools\Shuttlecraft          # everything else lives in the folder
+```
+
 ## Windows notes
 
 **Defender.** A Git Bash feels slow mostly because Defender scans every program start, and a

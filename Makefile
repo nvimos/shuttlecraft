@@ -179,6 +179,9 @@ install: ## mirror out/Shuttlecraft to DEST (D= for short; default A:/applicatio
 install-setup: ## add DEST/cmd to the user PATH and a Windows Terminal profile for DEST (WHATIF=1: dry run)
 	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' $(if $(WHATIF),-WhatIf)
 
+uninstall-setup: ## undo install-setup: DEST/cmd off the user PATH, the Windows Terminal profile removed (WHATIF=1: dry run)
+	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' -Uninstall $(if $(WHATIF),-WhatIf)
+
 # The release archive unpacks into a Shuttlecraft/ folder; install-setup.ps1 and the license
 # notes ride along at the top.
 package: ## pack out/Shuttlecraft into out/Shuttlecraft-VERSION.7z (+ .sha256) for a release
@@ -213,6 +216,6 @@ status: ## versions of the installed git, the built git and the SDK sources
 help: ## this list (the main workflow first, then bench, experiments and disk)
 	@Select-String -Path Makefile, mk/bench.mk, mk/experiments.mk, mk/disk.mk -Pattern '^##@ (.*)', '^([a-z0-9-]+):.*## (.*)' | ForEach-Object { $$g = $$_.Matches[0].Groups; if ($$_.Line.StartsWith('##@')) { ''; $$g[1].Value } else { '  {0,-16} {1}' -f $$g[1].Value, $$g[2].Value } }
 
-.PHONY: fetch sdk src bump update deps go-cargo-deps sdk-update build flags git msys-pkgs test stage shuttlecraft extras extras-go-cargo defaults install install-setup package clean clean-flags clean-sdk shell status help
+.PHONY: fetch sdk src bump update deps go-cargo-deps sdk-update build flags git msys-pkgs test stage shuttlecraft extras extras-go-cargo defaults install install-setup uninstall-setup package clean clean-flags clean-sdk shell status help
 
 include mk/bench.mk mk/experiments.mk mk/disk.mk
