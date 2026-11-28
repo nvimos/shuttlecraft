@@ -27,7 +27,7 @@ time = New-Item -ItemType Directory -Force '$(BENCH_DIR)' | Out-Null; & '$(2)' $
 
 # Write the report of the run, print where the data went, and render the newest report.
 define bench-report
-@& '$(CURDIR)/scripts/bench-report.ps1' -Csv '$(BENCH_CSV)' -Run '$(RUN_ID)' -Target '$@' -Baseline '$(INSTALLED)'
+@& '$(CURDIR)/scripts/bench-report.ps1' -Csv '$(BENCH_CSV)' -Run '$(RUN_ID)' -Target '$@' -Baseline '$(INSTALLED)' -Options '$(REPORT_OPTIONS)'
 @glow (Get-ChildItem '$(BENCH_DIR)/report-*.md' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -w $(GLOW_WIDTH)
 endef
 
@@ -58,4 +58,11 @@ bench-status: ## time git status like bench-git, on the big repo STATUS_REPO
 	$(status-cases)
 	$(bench-report)
 
-.PHONY: bench bench-git bench-status
+# The git options the status cases ran with, for the report header.
+bench-git bench-status: REPORT_OPTIONS = $(BENCH_GITOPTS); core.fsmonitor false, then true
+
+# Reports behind a README claim are kept: bench/published is tracked, report-*.md is scratch.
+bench-publish: ## copy the newest bench report to bench/published/<date>-<target>.md (tracked)
+	@$$f = Get-ChildItem '$(BENCH_DIR)/report-*.md' | Sort-Object LastWriteTime | Select-Object -Last 1; if (-not $$f) { Write-Error 'no bench report yet, run a bench target'; exit 1 }; if ($$f.Name -notmatch '^report-(\d{4}-\d\d-\d\d)_\d+-(.+)\.md$$') { Write-Error ('unexpected report name ' + $$f.Name); exit 1 }; $$to = '$(BENCH_DIR)/published/' + $$Matches[1] + '-' + $$Matches[2] + '.md'; New-Item -ItemType Directory -Force '$(BENCH_DIR)/published' | Out-Null; Copy-Item $$f.FullName $$to; 'copied ' + $$to
+
+.PHONY: bench bench-git bench-status bench-publish

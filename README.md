@@ -153,6 +153,7 @@ make git MIMALLOC= NO_GETTEXT=      # git's own allocator, translated
 make extras                         # after adding a name to packages.md
 make extras-go-cargo                # after adding one to packages.go-cargo.md
 make bench-status N=5               # official vs this build; reports in bench/
+make bench-publish                  # keep the newest report in bench/published (tracked)
 make bump                           # newest Git for Windows tag: carries the patch over
 make bump TAG=v2.56.0.windows.4     # a given tag
 make update                         # bump, then rebuild everything
