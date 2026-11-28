@@ -43,7 +43,8 @@ PACKAGES_MD ?= $(CURDIR)/packages.md
 # Tools not in pacman, built from source with the SDK's go and cargo.
 GO_CARGO_MD ?= $(CURDIR)/packages.go-cargo.md
 # Build toolchains for GO_CARGO_MD. They go into the SDK only, never into Shuttlecraft.
-GO_CARGO_PKGS ?= mingw-w64-ucrt-x86_64-go mingw-w64-ucrt-x86_64-rust
+# make: mingw32-make, which crates with a C part built by make call (oha's jemalloc).
+GO_CARGO_PKGS ?= mingw-w64-ucrt-x86_64-go mingw-w64-ucrt-x86_64-rust mingw-w64-ucrt-x86_64-make
 # MSYS2-packages is only needed for msys-pkgs (CI leaves it out: SRC_REPOS='git build-extra').
 SRC_REPOS ?= git build-extra MSYS2-packages
 # Where `make install` puts Shuttlecraft. D=... is short for DEST=...
@@ -184,7 +185,7 @@ package: ## pack out/Shuttlecraft into out/Shuttlecraft-VERSION.7z (+ .sha256) f
 	@Copy-Item -Force '$(CURDIR)/scripts/install-setup.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
 	@if (Test-Path '$(PACKAGE)') { Remove-Item '$(PACKAGE)' }
 	@& '$(SDK)/ucrt64/bin/7z.exe' a -t7z -mx=7 -mmt=on -bso0 -bsp0 '$(PACKAGE)' '$(SHUTTLE)'; if ($$LASTEXITCODE) { exit 1 }
-	@$$h = (Get-FileHash -Algorithm SHA256 '$(PACKAGE)').Hash.ToLower(); Set-Content -NoNewline '$(PACKAGE).sha256' ('{0}  {1}' -f $$h, (Split-Path -Leaf '$(PACKAGE)')); '  packed {0} ({1:N0} MB)' -f '$(PACKAGE)', ((Get-Item '$(PACKAGE)').Length / 1MB)
+	@$$h = (Get-FileHash -Algorithm SHA256 '$(PACKAGE)').Hash.ToLower(); Set-Content -NoNewline -LiteralPath '$(PACKAGE).sha256' -Value ('{0}  {1}' -f $$h, (Split-Path -Leaf '$(PACKAGE)')); if (-not (Test-Path -LiteralPath '$(PACKAGE).sha256')) { Write-Error 'no $(PACKAGE).sha256'; exit 1 }; '  packed {0} ({1:N0} MB)' -f '$(PACKAGE)', ((Get-Item '$(PACKAGE)').Length / 1MB)
 
 ##@ clean
 
