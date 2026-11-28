@@ -46,7 +46,7 @@ winget install 7zip.7zip Microsoft.PowerShell
 
 # download Shuttlecraft-<version>.7z from https://github.com/nvimos/shuttlecraft/releases, then:
 (Get-FileHash -Algorithm SHA256 Shuttlecraft-v2.56.1.windows.1.7z).Hash   # compare with the .sha256
-& 'C:\Program Files\7-Zip\7z.exe' x Shuttlecraft-v2.56.1.windows.1.7z -oC:\Tools   # NTFS drive
+& 'C:\Program Files\7-Zip\7z.exe' x Shuttlecraft-v2.56.1.windows.1.7z -oC:\Tools
 
 pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -WhatIf   # shows what it does
 pwsh C:\Tools\Shuttlecraft\install-setup.ps1           # user PATH + Windows Terminal profile
@@ -73,7 +73,8 @@ make install D=C:/Tools/Shuttlecraft
 make install-setup D=C:/Tools/Shuttlecraft
 ```
 
-About 25 GB on NTFS or ReFS (not FAT/exFAT: the build needs hard links).
+The build needs about 25 GB free (the SDK, sources, go/cargo caches and build output); the
+finished Shuttlecraft is about 2.4 GB.
 
 ```powershell
 make shuttlecraft CPU=x86-64-v3     # portable build, like the releases

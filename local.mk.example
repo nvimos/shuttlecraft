@@ -1,5 +1,5 @@
 # Copy to local.mk (gitignored) to keep the SDK and the build output out of the clone, on a
-# Dev Drive for example. Both need NTFS or ReFS (hard links).
+# Dev Drive for example.
 SDK  = D:/ws/git-sdk-64
 OUT  = D:/ws/shuttlecraft-out
 
