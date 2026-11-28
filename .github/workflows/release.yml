@@ -18,6 +18,10 @@ on:
 
 permissions:
   contents: write
+  # Build provenance: `gh attestation verify <archive> --repo nvimos/shuttlecraft` proves this
+  # workflow and commit built it (get-release.ps1 checks it).
+  id-token: write
+  attestations: write
 
 concurrency:
   group: release
@@ -76,6 +80,11 @@ jobs:
 
       - name: Pack
         run: make package
+
+      - name: Attest the archive
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/Shuttlecraft-*.7z
 
       - name: Release notes
         run: |
