@@ -39,3 +39,36 @@ vim-rg() {
 		"${EDITOR:-nvim}" "$f" "+/$1"
 	done
 }
+
+# find-latest [dir]: files under a dir, newest last (.git left out).
+find-latest() { find "${1:-.}" -not -path '*/.git/*' -type f -printf '%T@ %p\n' | sort -n | cut -d' ' -f2-; }
+alias rtl=find-latest
+ls-sizes-dirs() { find . -mindepth 1 -maxdepth 1 -type d -print0 | xargs -0r du -smc | sort -n; }   # MB, sorted, total
+ls-sizes-files() { find . -mindepth 1 -maxdepth 1 -type f -print0 | xargs -0r du -smc | sort -n; }
+ls-longest() { find . -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | awk '{ print length($0), $0 }' | sort -n; }
+# ls-reverse-ext [glob]: matching paths with their parts reversed, in columns (default *.js).
+ls-reverse-ext() { find . -name "${1:-*.js}" | sort | awk -F/ '{ for (i = NF; i > 0; i--) printf "%s/", $i; print "" }' | column -ts/; }
+perms() { stat -c '%A %4a %-8U %-8G %u:%g %n' "$@"; }  # mode, octal, owner, group
+rsync-progress() { rsync -a --info=progress2,stats1 --no-i-r -h "$@"; }   # one overall progress line
+
+# archive-dir dir...: tar each dir (zstd, else pigz, else gzip) next to it; prints time and sizes.
+# The dir stays.
+archive-dir() {
+	local ext=gz comp=gzip d tar t
+	command -v pigz &>/dev/null && comp='pigz -T0'
+	command -v zstd &>/dev/null && { ext=zst; comp='zstd -T0'; }
+	for d; do
+		[[ -d $d ]] || { echo "skipped $d (not a dir)" >&2; continue; }
+		d=${d%/} tar=${d%/}.tar.$ext t=$SECONDS
+		tar -c -f "$tar" --use-compress-program="$comp" "$d" || continue
+		printf '%4ds %6s MB -> %6s MB %s\n' $(( SECONDS - t )) "$(du -sm "$d" | cut -f1)" "$(du -sm "$tar" | cut -f1)" "$tar"
+	done
+}
+
+# mv-pv from to: move one big file with a pv progress bar (copy, then delete the source).
+mv-pv() {
+	local from=$1 to=$2
+	[[ -f $from ]] || { echo "mv-pv: not a file: $from" >&2; return 1; }
+	[[ -d $to ]] && to=$to/${from##*/}
+	pv -tpear -s "$(stat -c %s -- "$from")" < "$from" > "$to" && command rm -- "$from"
+}

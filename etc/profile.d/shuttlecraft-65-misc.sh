@@ -1,0 +1,54 @@
+# Shuttlecraft: small helpers that fit nowhere else.
+
+[[ $- == *i* ]] || return 0
+
+while-true() { while :; do eval "$@"; sleep 0.3; done; }   # rerun a command until ctrl-c
+
+# c2k / k2c: Celsius to Kelvin and back, from the args or stdin.
+c2k() { if (($#)); then printf '%s\n' "$@"; else command cat; fi | awk '{ printf "%.2f\n", $1 + 273.15 }'; }
+k2c() { if (($#)); then printf '%s\n' "$@"; else command cat; fi | awk '{ printf "%.2f\n", $1 - 273.15 }'; }
+
+# generate-pass-openssl [n]: a random password of n printable characters (default 64), no quotes.
+generate-pass-openssl() { openssl rand 4096 | tr -cd '[:graph:]' | tr -d "\"'" | head -c "${1:-64}"; echo; }
+
+# errno n: what exit code or errno n means. errno cmd...: run it and explain its exit code.
+# errno trap: the signal list.
+errno() {
+	case $1 in
+		'') echo 'usage: errno n | errno cmd... | errno trap' >&2; return 2 ;;
+		trap) kill -l; return ;;
+		*[!0-9]*) "$@"; errno $?; return ;;
+	esac
+	local s=$1
+	case $s in
+		0) echo 'exit 0: success' ;;
+		1) echo 'exit 1: general error' ;;
+		2) echo 'exit 2: misuse of a shell builtin (or errno 2, ENOENT)' ;;
+		126) echo 'exit 126: found but not executable (often EACCES)' ;;
+		127) echo 'exit 127: command not found (often ENOENT)' ;;
+		128) echo 'exit 128: invalid exit argument' ;;
+		*)
+			if ((s > 128)); then
+				echo "exit $s: killed by signal $((s - 128)) (SIG$(kill -l $((s - 128))))"
+			else
+				echo "exit $s: program-defined; as errno: $(perl -MPOSIX -e 'print strerror(shift)' "$s")"
+			fi ;;
+	esac
+}
+
+# is-binary file: says binary or text on stderr; exit 0 for binary, 1 for text (UTF-8 is text).
+is-binary() {
+	[[ -e $1 ]] || { echo "$1: file not found" >&2; return 2; }
+	if [[ ! -s $1 ]] || grep -qI . "$1"; then echo "$1: text" >&2; return 1; fi
+	echo "$1: binary" >&2
+}
+
+# base64-file file: prints commands that recreate the file (gzip + base64), to paste elsewhere.
+base64-file() {
+	local b
+	b=$(gzip -c -- "$1" | base64 -w 0) || return
+	printf 'echo %q | base64 -d | zcat > %q\nchmod +x %q\n' "$b" "$1" "$1"
+}
+
+# sman page: a man page as plain ASCII text (no formatting, straight quotes).
+sman() { man "$@" | col -bx | sed -e 's/\x1B\[[0-9;]*[mGKHF]//g' -e 's/[“”]/"/g' -e "s/[‘’]/'/g"; }

@@ -7,7 +7,7 @@
 
 # Service start type, read in-process (sc.exe query costs ~70 ms): 2 = automatic.
 __sc_b=
-IFS= read -r -d '' -n 1 __sc_b < /proc/registry/HKEY_LOCAL_MACHINE/SYSTEM/CurrentControlSet/Services/ssh-agent/Start 2>/dev/null
+IFS= read -r -d "" -n 1 __sc_b 2>/dev/null < /proc/registry/HKEY_LOCAL_MACHINE/SYSTEM/CurrentControlSet/Services/ssh-agent/Start
 printf -v __sc_b %d "'$__sc_b"
 
 if [[ $__sc_b == 2 && -x /c/Windows/System32/OpenSSH/ssh-add.exe ]]; then

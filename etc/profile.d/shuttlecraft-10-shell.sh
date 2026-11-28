@@ -28,7 +28,7 @@ binds() {
 # when the console default already is UTF-8 (HKCU\Console CodePage = 65001 = 0xFDE9, first byte
 # 233), read in-process: chcp.com costs ~80 ms.
 __sc_b=
-IFS= read -r -d '' -n 1 __sc_b < /proc/registry/HKEY_CURRENT_USER/Console/CodePage 2>/dev/null
+IFS= read -r -d "" -n 1 __sc_b 2>/dev/null < /proc/registry/HKEY_CURRENT_USER/Console/CodePage
 printf -v __sc_b %d "'$__sc_b"
 [[ $__sc_b == 233 ]] || { command -v chcp.com &>/dev/null && chcp.com 65001 >/dev/null; }
 unset __sc_b
