@@ -31,6 +31,8 @@ put() {
 	echo "${name%.exe} $2" >>"$versions"
 	printf '%7s %s %s\n' added "${name%.exe}" "$2"
 	for dll in $(objdump -p "$1" | sed -n 's/^\s*DLL Name: //p'); do
+		# api-ms-win-* and ext-ms-* are Windows API sets: resolved by the loader, not files.
+		[[ ${dll,,} == api-ms-* || ${dll,,} == ext-ms-* ]] && continue
 		test -e "$dest/ucrt64/bin/$dll" || test -e "/c/Windows/System32/$dll" ||
 			printf '%7s %s needs %s\n' missing "${name%.exe}" "$dll"
 	done
@@ -72,7 +74,7 @@ elif test -n "$cargo_list"; then
 	# `cargo install --list`: "crate v1.2.3:" lines, each followed by its indented programs.
 	cargo install --list --root "$work/cargo" | while read -r first second; do
 		case $first in
-			*.exe) for c in $cargo_list; do test "$c" = "$crate" && put "$work/cargo/bin/$first" "$version"; done ;;
+			*.exe) for c in $cargo_list; do if test "$c" = "$crate"; then put "$work/cargo/bin/$first" "$version"; fi; done ;;
 			*) crate=$first version=${second%:} ;;
 		esac
 	done
