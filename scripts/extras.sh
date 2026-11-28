@@ -21,7 +21,9 @@ set -euo pipefail
 dest=$1; shift
 test -d "$dest/usr/bin" || { echo "failed not a PortableGit: $dest" >&2; exit 1; }
 cache=/var/cache/pacman/pkg
-tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+# Next to the portable, not in /tmp: the SDK maps /tmp to %TEMP%, which can be unset (then
+# /tmp is C:\Windows, not writable).
+tmp=$(mktemp -p "${dest%/*}"); trap 'rm -f "$tmp"' EXIT
 # Man dirs to leave out: man3* (library APIs), mann (Tcl/Tk) and every dir under share/man that
 # is not a section dir (man1, man5, ...), i.e. the translations (de, pt_BR, da.UTF-8, ...).
 drop='/share/man/(man3[^/]*|mann|[^m/][^/]*|m[^a/][^/]*)/'
@@ -45,7 +47,7 @@ for d in "$dest"/usr/share/man/* "$dest"/ucrt64/share/man/*; do
 	rm -rf "$d"; removed=$((removed + 1))
 done
 test "$removed" -eq 0 || printf '%7s man3, mann and translation dirs (%d)\n' removed "$removed"
-n=$(cd "$dest" && find ucrt64 usr -type f 2>/dev/null | grep -E "$devdrop" | tee "$tmp" | wc -l)
+n=$(cd "$dest" && find ucrt64 usr -type f 2>/dev/null | { grep -E "$devdrop" || true; } | tee "$tmp" | wc -l)
 test "$n" -eq 0 || { (cd "$dest" && tr '\n' '\0' <"$tmp" | xargs -0 rm -f); printf '%7s build-only files (%d: static libs, headers, locale, docs, python tests)\n' removed "$n"; }
 
 # The SDK's package lists go stale and the mirror drops old versions (404 on download).
@@ -80,8 +82,9 @@ archive() {
 # pactree -s reads the sync database, so it works for packages the SDK has not installed.
 # Dependencies can name a provision (sh, perl=5.x) instead of a package: resolve them to the real
 # package names first, or a provider the portable already has (bash for sh) is added again.
-want=$(for p in "$@"; do pactree -slu "$p"; done | sed 's/[<>=].*//' | sort -u)
-want=$(pacman -Sp -dd --print-format %n $want | sort -u | comm -23 - <(echo "$have"))
+tree=$(for p in "$@"; do pactree -slu "$p"; done | sed 's/[<>=].*//' | sort -u)
+tree=$(pacman -Sp -dd --print-format %n $tree | sort -u)
+want=$(comm -23 <(echo "$tree") <(echo "$have"))
 
 for f in $(archive $want); do
 	n=$(extract "$f" .)
@@ -90,6 +93,30 @@ for f in $(archive $want); do
 	echo "$p $v" >>"$dest/etc/package-versions.txt"
 	printf '%7s %s (%d files)\n' added "$p" "$n"
 done
+
+# Dependencies the portable already has, but older: a new tool may need their DLLs under a new
+# name (libgit2 wants OpenSSL 4's libcrypto-4-x64.dll, the portable has libcrypto-3-x64.dll).
+# Add only the DLLs the portable lacks; the ones its own programs use are never replaced.
+for f in $(archive $(comm -12 <(echo "$tree") <(echo "$have"))); do
+	{ bsdtar -tf "$f" | grep -E '^ucrt64/bin/[^/]+\.dll$' || true; } | while read -r x; do
+		test -e "$dest/$x" || echo "$x"
+	done >"$tmp"
+	test -s "$tmp" || continue
+	bsdtar -xf "$f" -C "$dest" -T "$tmp"
+	p="$(bsdtar -xOf "$f" .PKGINFO | sed -n 's/^pkgname = //p') $(bsdtar -xOf "$f" .PKGINFO | sed -n 's/^pkgver = //p')"
+	while read -r x; do printf '%7s %s (%s)\n' added "${x##*/}" "$p"; done <"$tmp"
+done
+
+# Every program and DLL in ucrt64/bin must find its DLLs there or in System32 (api-ms-* and
+# ext-ms-* are API sets, not files).
+for x in "$dest"/ucrt64/bin/*.exe "$dest"/ucrt64/bin/*.dll; do
+	for d in $(/ucrt64/bin/objdump -p "$x" 2>/dev/null | sed -n 's/^\s*DLL Name: //p'); do
+		[[ ${d,,} == api-ms-* || ${d,,} == ext-ms-* ]] && continue
+		if ! test -e "$dest/ucrt64/bin/$d" && ! test -e "/c/Windows/System32/$d"; then
+			printf '%7s %s needs %s\n' missing "${x##*/}" "$d"
+		fi
+	done
+done | sort -u
 
 # Man pages of the packages that were in the portable already: only their share/man trees.
 owners=$(echo "$have" | xargs pacman -Ql 2>/dev/null | grep '/share/man/.' | cut -d' ' -f1 | sort -u)
