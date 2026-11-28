@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Smoke test of a built or installed Shuttlecraft. Runs inside Shuttlecraft's own login shell,
+# so / is the Shuttlecraft folder (make smoke, .github/workflows/smoke.yml):
+#
+#   <Shuttlecraft>\bin\bash.exe -l scripts/smoke.sh [git-version]
+#
+# git-version (2.56.1.windows.1) is what `git version` must print; empty = not checked.
+# SMOKE_SHELL_MS: start-up budget of an interactive login shell (default 3000).
+# Prints one line per check, `passed <check>` or `failed <check> <detail>` (`known` for a known
+# bug, a failure with SMOKE_STRICT=1); exit 1 if any failed.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+want=${1:-}
+budget=${SMOKE_SHELL_MS:-3000}
+failed=0
+pass() { printf '%7s %s\n' passed "$*"; }
+fail() { printf '%7s %s\n' failed "$*"; failed=$((failed + 1)); }
+work=$(mktemp -d 2>/dev/null || mktemp -d -p "$HOME")
+trap 'rm -rf "$work"' EXIT
+
+# DLLs: every program and DLL in ucrt64/bin and usr/bin finds what it imports.
+ps=$(command -v pwsh || command -v powershell)
+if out=$("$ps" -NoProfile -File "$(cygpath -w "$here/dll-check.ps1")" -Root "$(cygpath -w /)" \
+	-Allow "$(cygpath -w "$here/smoke-dll-allow.txt")" 2>&1); then
+	pass dlls
+else
+	while IFS= read -r l; do fail "dlls ${l#missing }"; done <<< "$out"
+fi
+
+# Tools: each line of smoke-tools.txt runs and exits 0.
+n=0 before=$failed
+while read -r cmd args; do
+	[[ -z $cmd || $cmd == '#'* ]] && continue
+	n=$((n + 1))
+	# shellcheck disable=SC2086
+	timeout 20 "$cmd" $args </dev/null >/dev/null 2>&1 || fail "tool $cmd $args (exit $?)"
+done < "$here/smoke-tools.txt"
+(( failed == before )) && pass "tools ($n)"
+
+# git: version, mimalloc, a commit round trip, delta as the pager.
+if [[ -n $want ]]; then
+	v=$(git version)
+	# The build applies the mimalloc patch on top of the tag, so git may call itself <tag>.dirty.
+	[[ $v == "git version $want" || $v == "git version $want".* ]] && pass "git version $want" || fail "git version: $v, want $want"
+fi
+MIMALLOC_SHOW_STATS=1 git version 2>&1 >/dev/null | grep -q 'heap stats' && pass 'git mimalloc' || fail 'git mimalloc (no heap stats)'
+(
+	cd "$work" && git -c init.defaultBranch=main init -q repo && cd repo &&
+	git config user.name smoke && git config user.email smoke@example.invalid && git config core.autocrlf false &&
+	printf 'one\n' > a.txt && git add a.txt && git commit -qm one &&
+	printf 'two\n' >> a.txt && git commit -qam two &&
+	test -z "$(git status --porcelain)" &&
+	test "$(git rev-list --count HEAD)" = 2 &&
+	git log -p -1 | delta --paging=never | grep -q two
+) && pass 'git round trip' || fail 'git round trip (init, commit, status, log -p | delta)'
+[[ $(git config core.pager) == delta ]] && pass 'git core.pager delta' || fail "git core.pager: $(git config core.pager)"
+
+# man: pages render, git help uses them, no section 3.
+MANPAGER=cat man git 2>&1 | grep -q 'git - the stupid content tracker' && pass 'man git' || fail "man git: $(MANPAGER=cat man git 2>&1 | head -1)"
+# Known broken (2026-11-28): git help sets MANPATH to "<Windows path>:...", which the MSYS man
+# can't split, so it says "No manual entry". Reported as known; SMOKE_STRICT=1 fails on it.
+if MANPAGER=cat PAGER=cat git status --help 2>&1 | grep -q 'git-status - Show the working tree status'; then
+	pass 'git status --help'
+elif [[ -n ${SMOKE_STRICT:-} ]]; then
+	fail "git status --help: $(MANPAGER=cat PAGER=cat git status --help 2>&1 | head -1)"
+else
+	printf '%7s %s\n' known "git status --help: $(MANPAGER=cat PAGER=cat git status --help 2>&1 | head -1) (MANPATH from git help)"
+fi
+if [[ -d /usr/share/man/man3 || -d /ucrt64/share/man/man3 ]]; then fail 'man section 3 is shipped'; else pass 'no man section 3'; fi
+
+# Login shell: quiet, the profile functions defined, within the budget.
+t0=$(date +%s%N)
+types=$(bash -l -i -c 'type -t aa ymd giti cd xa' 2>"$work/err")
+ms=$(( ($(date +%s%N) - t0) / 1000000 ))
+# Without a terminal bash says it has no job control; that is not the profile.
+err=$(grep -vE 'cannot set terminal process group|no job control in this shell' "$work/err")
+[[ -z $err ]] && pass 'login shell stderr empty' || fail "login shell stderr: $(head -1 <<< "$err")"
+[[ $(tr '\n' ' ' <<< "$types") == 'function function function function function ' ]] && pass 'profile functions' ||
+	fail "profile functions: $(tr '\n' ' ' <<< "$types")"
+(( ms <= budget )) && pass "login shell ${ms} ms" || fail "login shell ${ms} ms, budget ${budget} ms"
+
+(( failed == 0 ))

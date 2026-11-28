@@ -2,16 +2,17 @@
 
 ## 1. Smoke script
 
-- [ ] 1.1 `scripts/smoke.sh <shuttle-dir>`: runs in Shuttlecraft's own `bin/bash.exe -l`, not the SDK
-- [ ] 1.2 DLL check over `ucrt64/bin` and `usr/bin` (shared with extras.sh), with an allow-list file
-- [ ] 1.3 `--version` for the names in packages.md and packages.go-cargo.md (map name -> command where they differ)
-- [ ] 1.4 git round trip on a temp repo; compare `git version` with GIT_REF; mimalloc stats line present
-- [ ] 1.5 `man git | head`, `git status --help` with `MANPAGER=cat`; `ls usr/share/man/man3` must not exist
-- [ ] 1.6 Login shell: empty stderr, `type -t aa ymd giti cd` all function, start-up under the budget
-- [ ] 1.7 One line per failed check (`failed <check> <detail>`), exit 1 if any failed
+- [x] 1.1 `scripts/smoke.sh <git-version>`: runs in Shuttlecraft's own `bin/bash.exe -l`, not the SDK
+- [x] 1.2 DLL check over `ucrt64/bin` and `usr/bin`: `scripts/dll-check.ps1` reads the PE import tables itself (no objdump on a clean machine), allow-list `scripts/smoke-dll-allow.txt`
+- [x] 1.3 `scripts/smoke-tools.txt`: ~100 commands with their version flag (names mapped to commands: ripgrep -> rg, bottom -> btm, ...)
+- [x] 1.4 git round trip on a temp repo; `git version` matches the tag (a `.dirty` suffix allowed: the patch is applied on top); mimalloc heap stats present; delta renders `log -p`
+- [x] 1.5 `man git`, `git status --help` with `MANPAGER=cat`; no man3 dirs
+- [x] 1.6 Login shell: empty stderr (minus bash's no-job-control lines), `type -t aa ymd giti cd xa` all function, start-up under `SMOKE_SHELL_MS` (3000)
+- [x] 1.7 One line per check (`passed` / `failed <check> <detail>`), exit 1 if any failed
 
 ## 2. Wire it in
 
-- [ ] 2.1 `make smoke` (SHUTTLE= overridable)
-- [ ] 2.2 `release.yml`: `make smoke` after Pack, before Release notes
-- [ ] 2.3 Prove it catches the eza case: delete `libcrypto-4-x64.dll` locally, `make smoke` must fail
+- [x] 2.1 `make smoke` (`SMOKE_DIR=` for an installed one, `SMOKE_VERSION=` from GIT_REF)
+- [x] 2.2 Instead of a step in release.yml: `.github/workflows/smoke.yml` runs after every successful release build (workflow_run) or by hand, on a clean runner: get-release.ps1, install-setup.ps1 (PATH and fragment checked), smoke.sh, `cmd\git.exe version`, install-setup.ps1 -Uninstall (both gone)
+- [x] 2.3 It catches the eza case and more: on the 2026-11-28 local build it reported rsync, socat, lynx, w3m, mc, mosh, git-crypt (msys-crypto-4 / msys-ssl-4), groff (msys-stdc++-6), `man` (no col) and `git status --help`
+- [ ] 2.4 smoke.yml green on a published release

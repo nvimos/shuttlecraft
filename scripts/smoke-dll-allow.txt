@@ -1,0 +1,3 @@
+# DLL gaps make smoke accepts: "<file> <dll>" per line. Only for DLLs nothing loads in normal use.
+# OpenEXR's Python binding (pulled in by imagemagick); only Python with boost loads it.
+libPyImath_Python3_14-3_2.dll libboost_python314-mt.dll

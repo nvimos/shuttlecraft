@@ -1,0 +1,83 @@
+# Test a published release the way a user gets it, on a clean Windows runner: get-release.ps1
+# (download, SHA-256, attestation, unpack), install-setup.ps1, the smoke tests in the installed
+# Shuttlecraft (scripts/smoke.sh), then install-setup.ps1 -Uninstall.
+# Runs after every successful release build, or by hand for any tag (default: the newest).
+name: smoke
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release tag to test (empty = the newest release)
+        required: false
+      skip_attestation:
+        description: skip the attestation check (releases from before attestations)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEST: C:\Tools\Shuttlecraft
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Which release
+        run: |
+          $tag = '${{ inputs.tag }}'
+          if (-not $tag) { $tag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName }
+          # v2.56.1.windows.1-2 is the second build of git 2.56.1.windows.1
+          $git = $tag -replace '^v' -replace '-\d+$'
+          "TAG=$tag" >> $env:GITHUB_ENV
+          "GIT_VERSION=$git" >> $env:GITHUB_ENV
+          "tag $tag, git $git"
+
+      # What a user runs: download, SHA-256, attestation (gh is on the runner), unpack.
+      - name: get-release.ps1
+        run: |
+          $skip = '${{ inputs.skip_attestation }}' -eq 'true'
+          & ./scripts/get-release.ps1 -Tag $env:TAG -Dest (Split-Path $env:DEST) -Repo $env:GITHUB_REPOSITORY -SkipAttestation:$skip
+          if (-not (Test-Path "$env:DEST\cmd\git.exe")) { throw "no $env:DEST\cmd\git.exe after unpacking" }
+
+      - name: install-setup.ps1
+        run: |
+          & "$env:DEST\install-setup.ps1" -WhatIf
+          & "$env:DEST\install-setup.ps1"
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          if ("$env:DEST\cmd" -notin $path) { throw "user PATH lacks $env:DEST\cmd" }
+          $fragment = "$env:LOCALAPPDATA\Microsoft\Windows Terminal\Fragments\Shuttlecraft\shuttlecraft.json"
+          if (-not (Test-Path $fragment)) { throw "no Windows Terminal fragment at $fragment" }
+          $p = (Get-Content -Raw $fragment | ConvertFrom-Json).profiles[0]
+          if ($p.commandline -notlike "*$env:DEST\bin\bash.exe*") { throw "fragment runs $($p.commandline)" }
+          'checked user PATH and Windows Terminal fragment'
+
+      - name: Smoke tests
+        run: |
+          & "$env:DEST\bin\bash.exe" -l "$($env:GITHUB_WORKSPACE -replace '\\', '/')/scripts/smoke.sh" $env:GIT_VERSION
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: git from cmd (the cmd\git.exe wrapper on PATH)
+        run: |
+          & "$env:DEST\cmd\git.exe" version
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: install-setup.ps1 -Uninstall
+        run: |
+          & "$env:DEST\install-setup.ps1" -Uninstall
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          if ("$env:DEST\cmd" -in $path) { throw "user PATH still has $env:DEST\cmd" }
+          if (Test-Path "$env:LOCALAPPDATA\Microsoft\Windows Terminal\Fragments\Shuttlecraft") { throw 'Windows Terminal fragment still there' }
+          'checked: PATH entry and fragment removed'

@@ -168,6 +168,13 @@ defaults: ## copy etc/ (git defaults, bash profile, completions) to out/Shuttlec
 	@& '$(SHUTTLE)/cmd/git.exe' config -f '$(SHUTTLE)/etc/gitconfig' include.path shuttlecraft.gitconfig; Write-Output '   set include.path=shuttlecraft.gitconfig'
 	@New-Item -ItemType Directory -Force '$(SHUTTLE)/etc/shuttlecraft' | Out-Null; & '$(SHUTTLE)/ucrt64/bin/zoxide.exe' init bash --cmd cd | Set-Content -NoNewline:$$false '$(SHUTTLE)/etc/shuttlecraft/zoxide.bash'; Write-Output 'wrote etc/shuttlecraft/zoxide.bash'
 
+# The Shuttlecraft `smoke` tests (an installed one too: SMOKE_DIR=C:/Tools/Shuttlecraft), and
+# the git version it must report (the tag without its v; empty = not checked).
+SMOKE_DIR     ?= $(SHUTTLE)
+SMOKE_VERSION ?= $(patsubst v%,%,$(GIT_REF))
+smoke: ## smoke-test out/Shuttlecraft (SMOKE_DIR= for another): DLLs, tools, git, man pages, login shell
+	& '$(SMOKE_DIR)/bin/bash.exe' -l '$(CURDIR)/scripts/smoke.sh' $(SMOKE_VERSION)
+
 ##@ install
 
 install: ## mirror out/Shuttlecraft to DEST (D= for short; default A:/applications/Shuttlecraft; asks first)
@@ -217,6 +224,6 @@ status: ## versions of the installed git, the built git and the SDK sources
 help: ## this list (the main workflow first, then bench, experiments and disk)
 	@Select-String -Path Makefile, mk/bench.mk, mk/experiments.mk, mk/disk.mk -Pattern '^##@ (.*)', '^([a-z0-9-]+):.*## (.*)' | ForEach-Object { $$g = $$_.Matches[0].Groups; if ($$_.Line.StartsWith('##@')) { ''; $$g[1].Value } else { '  {0,-16} {1}' -f $$g[1].Value, $$g[2].Value } }
 
-.PHONY: fetch sdk src bump update deps go-cargo-deps sdk-update build flags git msys-pkgs test stage shuttlecraft extras extras-go-cargo defaults install install-setup uninstall-setup package clean clean-flags clean-sdk shell status help
+.PHONY: fetch sdk src bump update deps go-cargo-deps sdk-update build flags git msys-pkgs test stage shuttlecraft extras extras-go-cargo defaults smoke install install-setup uninstall-setup package clean clean-flags clean-sdk shell status help
 
 include mk/bench.mk mk/experiments.mk mk/disk.mk
