@@ -42,11 +42,11 @@ Built on the official Git for Windows SDK and its PortableGit layout: `git-bash.
 ## Install a release
 
 ```powershell
-winget install 7zip.7zip Microsoft.PowerShell
+winget install 7zip.7zip Microsoft.PowerShell GitHub.cli   # gh: to check the attestation
 
-# download Shuttlecraft-<version>.7z from https://github.com/nvimos/shuttlecraft/releases, then:
-(Get-FileHash -Algorithm SHA256 Shuttlecraft-v2.56.1.windows.1.7z).Hash   # compare with the .sha256
-& 'C:\Program Files\7-Zip\7z.exe' x Shuttlecraft-v2.56.1.windows.1.7z -oC:\Tools
+# get-release.ps1: download the newest release, check its SHA-256 and build attestation, unpack
+iwr https://raw.githubusercontent.com/nvimos/shuttlecraft/master/scripts/get-release.ps1 -OutFile get-release.ps1
+pwsh ./get-release.ps1 -Dest C:\Tools          # -Tag v2.56.1.windows.1 for another release
 
 pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -WhatIf   # shows what it does
 pwsh C:\Tools\Shuttlecraft\install-setup.ps1           # user PATH + Windows Terminal profile
@@ -55,7 +55,9 @@ winget uninstall --id Git.Git -e   # if installed: the machine PATH wins over th
 ```
 
 `~/.gitconfig`, SSH keys and saved credentials are not touched. To update, close every Git
-Bash and unpack the new release over the old folder.
+Bash and run `pwsh C:\Tools\Shuttlecraft\get-release.ps1 -Dest C:\Tools` (it unpacks over the
+old folder). By hand: the `.7z` and `.sha256` are on the releases page, and
+`gh attestation verify Shuttlecraft-<tag>.7z --repo nvimos/shuttlecraft` checks which build made it.
 
 Uninstall:
 
