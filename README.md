@@ -57,6 +57,29 @@ winget uninstall --id Git.Git -e   # if installed: the machine PATH wins over th
 `~/.gitconfig`, SSH keys and saved credentials are not touched. To update, close every Git
 Bash and unpack the new release over the old folder.
 
+## Windows notes
+
+**Defender.** A Git Bash feels slow mostly because Defender scans every program start, and a
+shell starts many. Excluding the Shuttlecraft folder and its main programs helps a lot; it also
+means Defender no longer checks what runs from there. Your call, as admin:
+
+```powershell
+Add-MpPreference -ExclusionPath 'C:\Tools\Shuttlecraft'
+Add-MpPreference -ExclusionProcess 'C:\Tools\Shuttlecraft\usr\bin\bash.exe', 'C:\Tools\Shuttlecraft\ucrt64\bin\git.exe'
+```
+
+**Long paths.** `core.longpaths` is on, so git handles paths over 260 characters. Other
+programs need Windows' own switch (admin, then sign out and in):
+
+```powershell
+Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
+```
+
+**WSL.** Shuttlecraft's git and the git inside WSL are two installs with two configs. Use the
+one that owns the files: Shuttlecraft for repos on `C:\`, WSL's git for repos in the Linux file
+system. Windows git on `\\wsl$\...` repos is slow and gets file modes wrong. Line endings:
+Shuttlecraft keeps Git for Windows' `core.autocrlf=true`; WSL's git should use `input`.
+
 ## Build it yourself
 
 ```powershell

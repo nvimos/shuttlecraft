@@ -4,8 +4,11 @@
 # which one is in effect.
 
 # delta for diff, log -p, show and blame; less is its pager (n / N jump between files).
+# longpaths: paths over 260 characters work (deep node_modules, monorepos); the Git for Windows
+# installer offers it, the PortableGit leaves it off.
 [core]
 	pager = delta
+	longpaths = true
 [interactive]
 	diffFilter = delta --color-only
 [delta]
