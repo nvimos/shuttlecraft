@@ -14,16 +14,28 @@ SDK     ?= $(abspath $(CURDIR)/..)/git-sdk-64
 SDK_URL ?= https://github.com/git-for-windows/git-sdk-64
 OUT     ?= $(CURDIR)/out
 # Flags for everything built here. -march=native ties the binaries to this CPU (i7-8550U).
-OPTFLAGS ?= -O2 -march=native -mtune=native -pipe
+# Release builds (CI) set CPU=x86-64-v3 (AVX2, Haswell 2013 and newer), so they run on other PCs.
+CPU      ?= native
+OPTFLAGS ?= -O2 -march=$(CPU) -mtune=$(if $(filter native,$(CPU)),native,generic) -pipe
+# The git commit to build: mimalloc.patch is made for it. Empty = whatever `sdk init git` pulls.
+GIT_REF  ?= a425493416
+# Release name, used by `package` (CI passes the tag).
+VERSION  ?= dev
 # Packages from MSYS2-packages that get rebuilt (the runtime is msys-2.0.dll, behind every fork/exec).
 MSYS_PKGS ?= msys2-runtime bash
 # Git's optional Rust parts need a windows-gnu Rust toolchain in the SDK; empty = build them.
 NO_RUST ?= YesPlease
 # English only: no translations, no libintl-8.dll at start-up. Empty = translated git.
 NO_GETTEXT ?= YesPlease
-# Packages added to the PortableGit on top of what release.sh puts in (with their dependencies),
+# Packages added to Shuttlecraft on top of what release.sh puts in (with their dependencies),
 # plus the man pages release.sh strips. See extras.sh.
 EXTRA_PKGS ?= bc man-db mingw-w64-ucrt-x86_64-git-doc-man
+# The user's tool list: names in the fenced code blocks, ucrt64 package preferred over msys.
+PACKAGES_MD ?= $(CURDIR)/doc-wip/packages.md
+# Tools not in pacman, built from source with the SDK's go and cargo (see extras-go-cargo.sh).
+GO_CARGO_MD ?= $(CURDIR)/doc-wip/packages.go-cargo.md
+# Build toolchains for GO_CARGO_MD. They go into the SDK only, never into Shuttlecraft.
+GO_CARGO_PKGS ?= mingw-w64-ucrt-x86_64-go mingw-w64-ucrt-x86_64-rust
 
 BASH := $(SDK)/usr/bin/bash.exe
 SRC  := $(SDK)/usr/src
@@ -34,6 +46,8 @@ export GIT_CONFIG_KEY_0   := safe.directory
 export GIT_CONFIG_VALUE_0 := *
 # Keep the SDK shell in the current directory and off the user's ~/.bash_profile.
 export CHERE_INVOKING := 1
+# The CPU level for cargo builds in extras-go-cargo.sh.
+export CPU
 # Don't inherit the Windows PATH into the SDK shell: rustup, other gccs etc. must not leak into builds.
 export MSYS2_PATH_TYPE := minimal
 # release.sh finds the system gitconfig with `git -c core.editor=echo config --system -e`;
@@ -86,11 +100,13 @@ fetch: sdk src deps ## all downloads: SDK, sources, build dependencies
 sdk: ## shallow-clone the Git for Windows SDK to SDK (skipped if it is there)
 	@if (-not (Test-Path '$(BASH)')) { git clone --depth 1 '$(SDK_URL)' '$(SDK)' }
 
-SRC_REPOS := git build-extra MSYS2-packages
+# MSYS2-packages is only needed for msys-pkgs (CI leaves it out: SRC_REPOS='git build-extra').
+SRC_REPOS ?= git build-extra MSYS2-packages
 
 # The SDK ships usr/src/<repo> as empty repos, some without a remote; add origin before `sdk init`.
-src: ## clone git, build-extra and MSYS2-packages into the SDK (usr/src)
+src: ## clone git, build-extra and MSYS2-packages into the SDK (usr/src); git is checked out at GIT_REF
 	$(foreach r,$(SRC_REPOS),$(call ucrt,cd /usr/src/$(r) && { git remote get-url origin >/dev/null 2>&1 || git remote add origin https://github.com/git-for-windows/$(r); } && sdk init $(r))$(nl))
+	$(if $(GIT_REF),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git checkout -q --detach $(GIT_REF); }))
 
 deps: ## install makedepends and download and patch the sources of MSYS_PKGS (makepkg --nobuild)
 	$(foreach p,$(MSYS_PKGS),$(call msys,cd /usr/src/MSYS2-packages/$(p) && sdk makepkg --nobuild)$(nl))
@@ -104,6 +120,9 @@ MINGW64_OLD_PKGS ?= gcc curl openssl zlib pcre2 expat libiconv
 mingw64-old-deps: ## install the retiring MINGW64 toolchain and git's libraries for it into the SDK
 	@New-Item -ItemType Directory -Force '$(SDK)/mingw64' | Out-Null  # else /mingw64 resolves to mingw64.exe and pacman sees a conflict
 	$(call msys,pacman -S --needed --noconfirm $(addprefix mingw-w64-x86_64-,$(MINGW64_OLD_PKGS)))
+
+go-cargo-deps: ## install the Go and Rust toolchains into the SDK, for extras-go-cargo (not into Shuttlecraft)
+	$(call msys,pacman -Sy --needed --noconfirm $(GO_CARGO_PKGS))
 
 shell: ## open an interactive SDK shell (UCRT64, with pacman, gcc, sdk) in a new window
 	Start-Process '$(SDK)/git-bash.exe'
@@ -119,7 +138,11 @@ flags: ## write OPTFLAGS into the SDK's makepkg drop-ins and usr/src/git/config.
 	@Set-Content -Path '$(SRC)/git/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)'
 	@Write-Output 'wrote $(SDK)/etc/makepkg.conf.d/native.conf' 'wrote $(SDK)/etc/makepkg_mingw.conf.d/native.conf' 'wrote $(SRC)/git/config.mak'
 
-git: ## build git.exe in usr/src/git (UCRT64, config.mak)
+# MIMALLOC=YesPlease applies mimalloc.patch to usr/src/git first (see git-mi below); it fixed both
+# start-up and the big-repo status time. Empty = git's default allocator.
+MIMALLOC ?= YesPlease
+git: ## build git.exe in usr/src/git (UCRT64, config.mak; mimalloc.patch unless MIMALLOC is empty)
+	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(CURDIR))/mimalloc.patch; }))
 	$(call ucrt,make -C /usr/src/git -j$$(nproc))
 
 # A second git version (a tag) built the same way, for A/B against the current one: is a
@@ -163,7 +186,9 @@ test: ## run git's own test suite on the build (slow: an hour or more)
 
 ##@ try
 
-PORTABLE  := $(OUT)/PortableGit
+# Shuttlecraft: this project's Git for Windows distribution. It starts as build-extra's
+# PortableGit and gets the native git, the extra tools and the man pages on top.
+SHUTTLE   := $(OUT)/Shuttlecraft
 MSYS_PKG  := $(SRC)/MSYS2-packages
 # Git for Windows to compare against, and the repo and run count for `bench`.
 INSTALLED  ?= C:/Program Files/Git
@@ -171,7 +196,7 @@ BENCH_REPO ?= $(SRC)/git
 # N=5 is short for BENCH_RUNS=5.
 BENCH_RUNS ?= $(or $(N),20)
 
-# $(call overlay,file,dir): copy a built file into the portable Git if it was built.
+# $(call overlay,file,dir): copy a built file into Shuttlecraft if it was built.
 overlay = if (Test-Path '$(1)') { Copy-Item -Force '$(1)' '$(2)'; Write-Output 'copied $(notdir $(1))' }
 # Bench results: every case is appended to results.csv (history), every run gets a report-*.md.
 # Not in out/, so `make clean` keeps them.
@@ -193,25 +218,29 @@ bench-show = glow (Get-ChildItem '$(BENCH_DIR)/report-*.md' | Sort-Object LastWr
 stage: ## make install the built git into out/stage-git (prefix /ucrt64, nothing is rebuilt)
 	$(call ucrt,make -C /usr/src/git install DESTDIR=$$(cygpath -u $(OUT))/stage-git)
 
-portable: stage ## build-extra's PortableGit from the SDK, unpacked to out/PortableGit with the built files over it
+shuttlecraft: stage ## build Shuttlecraft in out/Shuttlecraft: build-extra's PortableGit plus the native git, extras and man pages
 	$(call ucrt,/usr/src/build-extra/portable/release.sh --output=$$(cygpath -u $(OUT)) native)
-	@if (Test-Path '$(PORTABLE)') { Remove-Item -Recurse -Force '$(PORTABLE)' }
-	& '$(SDK)/ucrt64/bin/7z.exe' x -y -bso0 -o'$(PORTABLE)' '$(OUT)/PortableGit-native-64-bit.7z.exe'
-	@Copy-Item -Recurse -Force '$(OUT)/stage-git/ucrt64/*' '$(PORTABLE)/ucrt64/'; Write-Output 'copied git (stage-git/ucrt64)'
-	@$(call overlay,$(MSYS_PKG)/msys2-runtime/pkg/msys2-runtime/usr/bin/msys-2.0.dll,$(PORTABLE)/usr/bin/)
-	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/bash.exe,$(PORTABLE)/usr/bin/)
-	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/sh.exe,$(PORTABLE)/usr/bin/)
+	@if (Test-Path '$(SHUTTLE)') { Remove-Item -Recurse -Force '$(SHUTTLE)' }
+	& '$(SDK)/ucrt64/bin/7z.exe' x -y -bso0 -o'$(SHUTTLE)' '$(OUT)/PortableGit-native-64-bit.7z.exe'
+	@Copy-Item -Recurse -Force '$(OUT)/stage-git/ucrt64/*' '$(SHUTTLE)/ucrt64/'; Write-Output 'copied git (stage-git/ucrt64)'
+	@$(call overlay,$(MSYS_PKG)/msys2-runtime/pkg/msys2-runtime/usr/bin/msys-2.0.dll,$(SHUTTLE)/usr/bin/)
+	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/bash.exe,$(SHUTTLE)/usr/bin/)
+	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/sh.exe,$(SHUTTLE)/usr/bin/)
 	@$(MAKE) --no-print-directory extras
-	$$env:PATH = '$(subst /,\,$(PORTABLE))\ucrt64\bin;C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(PORTABLE)' -NoNewWindow -Wait
+	@$(MAKE) --no-print-directory extras-go-cargo
+	$$env:PATH = '$(subst /,\,$(SHUTTLE))\ucrt64\bin;C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(SHUTTLE)' -NoNewWindow -Wait
 
-extras: ## add EXTRA_PKGS (bc, man, git man pages) and all man pages to out/PortableGit (run by portable)
-	$(call msys,bash $$(cygpath -u $(CURDIR))/extras.sh $$(cygpath -u $(PORTABLE)) $(EXTRA_PKGS))
+extras: ## add the tools in PACKAGES_MD and EXTRA_PKGS (bc, man) and the man pages to out/Shuttlecraft (run by shuttlecraft)
+	$(call msys,bash $$(cygpath -u $(CURDIR))/extras.sh $$(cygpath -u $(SHUTTLE)) --list $$(cygpath -u $(PACKAGES_MD)) $(EXTRA_PKGS))
 
-bench: ## time bash -c true and git status (BENCH_RUNS each) in the installed and the portable Git
-	@$(call time,official bash -c true,$(INSTALLED)/usr/bin/bash.exe,-c true)
-	@$(call time,portable bash -c true,$(PORTABLE)/usr/bin/bash.exe,-c true)
-	@$(call time,official git status,$(INSTALLED)/cmd/git.exe,-C '$(BENCH_REPO)' status)
-	@$(call time,portable git status,$(PORTABLE)/cmd/git.exe,-C '$(BENCH_REPO)' status)
+extras-go-cargo: ## build the tools in GO_CARGO_MD and copy only their .exe files to out/Shuttlecraft (caches in out/go-cargo; run by shuttlecraft)
+	$(call ucrt,bash $$(cygpath -u $(CURDIR))/extras-go-cargo.sh $$(cygpath -u $(SHUTTLE)) $$(cygpath -u $(GO_CARGO_MD)) $$(cygpath -u $(OUT))/go-cargo)
+
+bench: ## time bash -c true and git status (BENCH_RUNS each) in the installed Git and Shuttlecraft
+	@$(call time,official     bash -c true,$(INSTALLED)/usr/bin/bash.exe,-c true)
+	@$(call time,shuttlecraft bash -c true,$(SHUTTLE)/usr/bin/bash.exe,-c true)
+	@$(call time,official     git status,$(INSTALLED)/cmd/git.exe,-C '$(BENCH_REPO)' status)
+	@$(call time,shuttlecraft git status,$(SHUTTLE)/cmd/git.exe,-C '$(BENCH_REPO)' status)
 	@$(bench-report)
 	@$(bench-show)
 
@@ -222,10 +251,10 @@ BENCH_GITOPTS ?= -c core.fscache=true
 bench-git: ## time git status (BENCH_RUNS each) for installed, SDK stock and native git, fsmonitor off and on
 	@$(call time,official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
 	@$(call time,sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
-	@$(call time,native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,native  ,$(SHUTTLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
 	@$(call time,fsmonitor official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
 	@$(call time,fsmonitor sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
-	@$(call time,fsmonitor native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(call time,fsmonitor native  ,$(SHUTTLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
 	@$(bench-report)
 	@$(bench-show)
 
@@ -235,12 +264,36 @@ bench-status: BENCH_REPO = $(STATUS_REPO)
 bench-status: ## time git status (BENCH_RUNS each) like bench-git, on the big repo STATUS_REPO
 	@$(call time,official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
 	@$(call time,sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
-	@$(call time,native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,native  ,$(SHUTTLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
 	@$(call time,fsmonitor official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
 	@$(call time,fsmonitor sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
-	@$(call time,fsmonitor native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(call time,fsmonitor native  ,$(SHUTTLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
 	@$(bench-report)
 	@$(bench-show)
+
+##@ install
+
+# Where Shuttlecraft is installed. D=... is short for DEST=... Not C: (nearly full), not the Dev
+# Drive (gone until `make mount`), not exFAT H: (no file owners: git's dubious-ownership checks).
+DEST ?= $(or $(D),A:/applications/Shuttlecraft)
+
+install: ## mirror out/Shuttlecraft to DEST (D= for short; default A:/applications/Shuttlecraft; asks first)
+	@if (-not (Test-Path '$(SHUTTLE)/cmd/git.exe')) { Write-Error 'no $(SHUTTLE), run make shuttlecraft'; exit 1 }
+	@$$busy = @(Get-Process | Where-Object { $$_.Path -like '$(subst /,\,$(DEST))\*' }); if ($$busy) { Write-Error ('close what runs from $(DEST) first: ' + (($$busy.Name | Sort-Object -Unique) -join ', ')); exit 1 }
+	@if ((Read-Host 'mirror $(SHUTTLE) to $(DEST)? files there that are not in the build are deleted [y/N]') -ne 'y') { exit 1 }
+	@robocopy '$(SHUTTLE)' '$(DEST)' /MIR /COPY:DAT /DCOPY:DAT /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($$LASTEXITCODE -ge 8) { exit 1 }; 'mirrored $(SHUTTLE) -> $(DEST)'
+
+install-setup: ## add DEST/cmd to the user PATH and a Windows Terminal profile for DEST (WHATIF=1: dry run)
+	pwsh.exe -NoProfile -File '$(CURDIR)/install-setup.ps1' -Dest '$(DEST)' $(if $(WHATIF),-WhatIf)
+
+# The release archive: out/Shuttlecraft-VERSION.7z plus a .sha256 next to it. It unpacks into a
+# Shuttlecraft/ folder. install-setup.ps1 and the license notes ride along at the top.
+PACKAGE := $(OUT)/Shuttlecraft-$(VERSION).7z
+package: ## pack out/Shuttlecraft into out/Shuttlecraft-VERSION.7z (+ .sha256) for a release
+	@Copy-Item -Force '$(CURDIR)/install-setup.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
+	@if (Test-Path '$(PACKAGE)') { Remove-Item '$(PACKAGE)' }
+	@& '$(SDK)/ucrt64/bin/7z.exe' a -t7z -mx=7 -mmt=on -bso0 -bsp0 '$(PACKAGE)' '$(SHUTTLE)'; if ($$LASTEXITCODE) { exit 1 }
+	@$$h = (Get-FileHash -Algorithm SHA256 '$(PACKAGE)').Hash.ToLower(); Set-Content -NoNewline '$(PACKAGE).sha256' ('{0}  {1}' -f $$h, (Split-Path -Leaf '$(PACKAGE)')); '  packed {0} ({1:N0} MB)' -f '$(PACKAGE)', ((Get-Item '$(PACKAGE)').Length / 1MB)
 
 ##@ clean
 
@@ -258,14 +311,14 @@ clean-sdk: ## delete the whole SDK (asks first; `make sdk` downloads it again, ~
 ##@ other
 
 help: ## this list
-	@Select-String -Path Makefile -Pattern '^##@ (.*)', '^([a-z-]+):.*## (.*)' | ForEach-Object { $$g = $$_.Matches[0].Groups; if ($$_.Line.StartsWith('##@')) { ''; $$g[1].Value } else { '  {0,-12} {1}' -f $$g[1].Value, $$g[2].Value } }
+	@Select-String -Path Makefile -Pattern '^##@ (.*)', '^([a-z-]+):.*## (.*)' | ForEach-Object { $$g = $$_.Matches[0].Groups; if ($$_.Line.StartsWith('##@')) { ''; $$g[1].Value } else { '  {0,-16} {1}' -f $$g[1].Value, $$g[2].Value } }
 
 status: ## versions of the installed git, the built git and the SDK sources
 	@git --version
 	@if (Test-Path '$(SRC)/git/git.exe') { & '$(SRC)/git/git.exe' --version } else { 'built git: none' }
 	@Get-ChildItem '$(SRC)' -Directory | ForEach-Object { '{0,-16} {1}' -f $$_.Name, (git -C $$_.FullName log -1 --format='%h %cs' 2>$$null) }
 
-.PHONY: devdrive mount unmount move remove-old fetch sdk src deps sdk-update mingw64-old-deps shell build flags git git-ref git-mi git-mingw64-old msys-pkgs test stage portable extras bench bench-git bench-status clean clean-flags clean-sdk help status
+.PHONY: devdrive mount unmount move remove-old fetch sdk src deps sdk-update mingw64-old-deps go-cargo-deps shell build flags git git-ref git-mi git-mingw64-old msys-pkgs test stage shuttlecraft extras extras-go-cargo bench bench-git bench-status install install-setup package clean clean-flags clean-sdk help status
 
 define nl
 

@@ -2,7 +2,11 @@
 # Add packages to a PortableGit that build-extra's release.sh leaves out, plus the man pages it
 # strips (make-file-list.sh drops every path with /man/ in it).
 #
-#   extras.sh <portable-dir> <package>...
+#   extras.sh <portable-dir> [--list <file.md>] <package>...
+#
+# --list reads tool names from the fenced code blocks of a Markdown file (doc-wip/packages.md).
+# A name resolves to the native ucrt64 package (mingw-w64-ucrt-x86_64-<name>) when there is one,
+# else to the msys package <name>; names pacman doesn't know are reported and skipped.
 #
 # Runs in the SDK's MSYS shell. Files come from the package archives (pacman -Sw, into the SDK's
 # package cache), not from the SDK's disk: the git-sdk-64 repo strips man pages, so pacman lists
@@ -21,6 +25,10 @@ tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
 # Man dirs to leave out: man3* (library APIs), mann (Tcl/Tk) and every dir under share/man that
 # is not a section dir (man1, man5, ...), i.e. the translations (de, pt_BR, da.UTF-8, ...).
 drop='/share/man/(man3[^/]*|mann|[^m/][^/]*|m[^a/][^/]*)/'
+# Files only needed to build software (there is no compiler in the PortableGit) and translations
+# (English only): static libs, headers, pkg-config/cmake files, Python's test suite, locale, docs.
+devdrop='^[^/]+/(include|lib/pkgconfig|lib/cmake|share/(locale|doc|info|gtk-doc))/|\.a$|/lib/python3\.[0-9]+/test/'
+drop="$drop|$devdrop"
 
 # extract <archive> <egrep>: extract the archive's files that match <egrep>, minus $drop and the
 # package metadata. Prints the number of files.
@@ -37,9 +45,25 @@ for d in "$dest"/usr/share/man/* "$dest"/ucrt64/share/man/*; do
 	rm -rf "$d"; removed=$((removed + 1))
 done
 test "$removed" -eq 0 || printf '%7s man3, mann and translation dirs (%d)\n' removed "$removed"
+n=$(cd "$dest" && find ucrt64 usr -type f 2>/dev/null | grep -E "$devdrop" | tee "$tmp" | wc -l)
+test "$n" -eq 0 || { (cd "$dest" && tr '\n' '\0' <"$tmp" | xargs -0 rm -f); printf '%7s build-only files (%d: static libs, headers, locale, docs, python tests)\n' removed "$n"; }
 
 # The SDK's package lists go stale and the mirror drops old versions (404 on download).
 pacman -Sy >/dev/null
+
+# --list <file.md>: add the names in its fenced code blocks, resolved to package names.
+if test "${1:-}" = --list; then
+	list_file=$2; shift 2
+	for name in $(sed -n '/^```/,/^```/{/^```/d;p}' "$list_file"); do
+		if pacman -Si "mingw-w64-ucrt-x86_64-$name" >/dev/null 2>&1; then
+			set -- "$@" "mingw-w64-ucrt-x86_64-$name"
+		elif pacman -Si "$name" >/dev/null 2>&1; then
+			set -- "$@" "$name"
+		else
+			printf '%7s %s (not in pacman)\n' skipped "$name"
+		fi
+	done
+fi
 
 # Packages the portable already holds, one name per line.
 have=$(cut -d' ' -f1 "$dest/etc/package-versions.txt" | sort -u)
@@ -54,7 +78,10 @@ archive() {
 
 # The packages asked for plus their whole dependency tree, minus what the portable has.
 # pactree -s reads the sync database, so it works for packages the SDK has not installed.
-want=$(for p in "$@"; do pactree -slu "$p"; done | sed 's/[<>=].*//' | sort -u | comm -23 - <(echo "$have"))
+# Dependencies can name a provision (sh, perl=5.x) instead of a package: resolve them to the real
+# package names first, or a provider the portable already has (bash for sh) is added again.
+want=$(for p in "$@"; do pactree -slu "$p"; done | sed 's/[<>=].*//' | sort -u)
+want=$(pacman -Sp -dd --print-format %n $want | sort -u | comm -23 - <(echo "$have"))
 
 for f in $(archive $want); do
 	n=$(extract "$f" .)
@@ -71,6 +98,9 @@ for f in $(archive $owners); do
 	total=$((total + $(extract "$f" '^([^/]+|usr)/share/man/')))
 done
 printf '%7s man pages (%d files, %d packages)\n' added "$total" "$(echo "$owners" | grep -c .)"
+
+# moreutils and GNU parallel both ship usr/bin/parallel; unpacking GNU parallel overwrites
+# moreutils' parallel.exe (Cygwin opens parallel.exe for "parallel"), so GNU parallel wins.
 
 git config -f "$dest/etc/gitconfig" help.format man
 printf '%7s help.format=man\n' set

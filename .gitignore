@@ -6,3 +6,6 @@ out/PortableGit-native-64-bit.7z.exe
 portable.log
 *.log
 /out/
+# machine-specific settings and local benchmark reports
+/local.mk
+/bench/report-*.md

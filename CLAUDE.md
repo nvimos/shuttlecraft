@@ -19,12 +19,26 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 
 ## Workflow
 
-`make fetch` -> `make flags git` -> `make portable` (runs `stage`, `release.sh`, overlays, `extras`,
-post-install) -> `make bench` / `bench-git` / `bench-status`. `make shell` opens an SDK shell.
+`make fetch` -> `make flags git` -> `make shuttlecraft` (runs `stage`, `release.sh`, overlays,
+`extras`, post-install) -> `make bench` / `bench-git` / `bench-status` -> `make install D=...`
+-> `make install-setup`. `make shell` opens an SDK shell.
 
-- `out/PortableGit` is the result: build-extra's PortableGit with the native git copied over it.
+- **Shuttlecraft** is the name of this distribution (the user's choice; not "PortableGit"):
+  `out/Shuttlecraft` is build-extra's PortableGit with the native git, the tools from
+  `doc-wip/packages.md` and the man pages on top. Bench label: `shuttlecraft`.
+- `make install` mirrors it to `DEST` (`D=` for short, default `A:/applications/Shuttlecraft`;
+  asks first, refuses while something runs from there). `make install-setup` adds `DEST\cmd` to
+  the user PATH and a Windows Terminal profile fragment. Defender entries for both paths are in
+  the setup repo's `local.psd1` (`make defender` there). The winget Git (`C:\Program Files\Git`)
+  stays the `official` baseline until it is uninstalled.
 - `extras` (`extras.sh`) adds `EXTRA_PKGS` with their dependencies from the package archives,
   restores the man pages release.sh strips, and sets `help.format=man`.
+- `extras-go-cargo` (`extras-go-cargo.sh`, also run by `portable`) builds the tools in
+  `doc-wip/packages.go-cargo.md` (not in pacman) with the SDK's go and rust (`make go-cargo-deps`)
+  and copies only the `.exe` files into `ucrt64/bin`; versions in `etc/go-cargo-versions.txt`.
+  The toolchains stay in the SDK; caches and build output stay in `out/go-cargo`.
+- Tool lists: `doc-wip/packages.md` (pacman names), `doc-wip/packages.go-cargo.md`; every tool's
+  explanation goes into `doc-wip/packages.readme.md`.
 
 ## Build choices
 
