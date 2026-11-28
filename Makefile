@@ -186,6 +186,7 @@ uninstall-setup: ## undo install-setup: DEST/cmd off the user PATH, the Windows 
 # (for the next update) and the license notes ride along at the top.
 package: ## pack out/Shuttlecraft into out/Shuttlecraft-VERSION.7z (+ .sha256) for a release
 	@Copy-Item -Force '$(CURDIR)/scripts/install-setup.ps1', '$(CURDIR)/scripts/get-release.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
+	@Set-Content -Path '$(SHUTTLE)/etc/shuttlecraft-release' -Value ('release $(VERSION)'), ('commit ' + (git -C '$(CURDIR)' rev-parse --short HEAD)), ('built ' + (Get-Date -Format yyyy-MM-dd)), ('cpu $(CPU)'); Write-Output '   wrote etc/shuttlecraft-release'
 	@if (Test-Path '$(PACKAGE)') { Remove-Item '$(PACKAGE)' }
 	@& '$(SDK)/ucrt64/bin/7z.exe' a -t7z -mx=7 -mmt=on -bso0 -bsp0 '$(PACKAGE)' '$(SHUTTLE)'; if ($$LASTEXITCODE) { exit 1 }
 	@$$h = (Get-FileHash -Algorithm SHA256 '$(PACKAGE)').Hash.ToLower(); Set-Content -NoNewline -LiteralPath '$(PACKAGE).sha256' -Value ('{0}  {1}' -f $$h, (Split-Path -Leaf '$(PACKAGE)')); if (-not (Test-Path -LiteralPath '$(PACKAGE).sha256')) { Write-Error 'no $(PACKAGE).sha256'; exit 1 }; '  packed {0} ({1:N0} MB)' -f '$(PACKAGE)', ((Get-Item '$(PACKAGE)').Length / 1MB)

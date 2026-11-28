@@ -4,7 +4,46 @@ A Git for Windows distribution for people who come from Linux: Git Bash with a f
 a well-stocked toolbox, so `rg`, `fd`, `jq`, `fzf`, `tmux`, `rsync` and friends are there
 without winget.
 
-Windows only (10 and 11, 64-bit).
+Windows only (10 and 11, 64-bit, a CPU with AVX2: 2013 and newer).
+
+What it isn't: not Git for Windows and not endorsed by it, and not a package manager. A release
+is one fixed bundle; you replace it as a whole.
+
+```powershell
+iwr https://raw.githubusercontent.com/nvimos/shuttlecraft/master/scripts/get-release.ps1 -OutFile get-release.ps1
+pwsh ./get-release.ps1 -Dest C:\Tools                    # download, verify, unpack
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -WhatIf     # what it would change
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1             # user PATH + Windows Terminal profile
+```
+
+## What's in the box
+
+The headline tools; the full lists are `packages.md` and `packages.go-cargo.md`, with what each
+one is in `packages.readme.md`.
+
+| tool | what | why it's here |
+|---|---|---|
+| `git` | 2.56 without gettext, with mimalloc | faster start-up and `status` on big repos |
+| `delta` | diff pager | git's pager by default: syntax colours, line numbers |
+| `difft` | syntax-aware diff | `git difftool` |
+| `rg`, `fd` | search contents, find files | fast, respect `.gitignore` |
+| `fzf` | fuzzy picker | `cdi`, `cz`, history and file pickers |
+| `zoxide` | frecent dirs | `cd foo` jumps to the dir you mean |
+| `eza`, `bat` | `ls`, `cat` | the `ls`/`ll`/`cat` aliases |
+| `jq`, `yq`, `mlr` | JSON, YAML, CSV | pipes on structured data |
+| `lazygit`, `tig`, `gitui` | git UIs | staging, history |
+| `gh`, `glab` | GitHub, GitLab CLIs | PRs, CI runs |
+| `tmux`, `zsh`, `fish` | multiplexer, shells | for those who want them |
+| `nvim`, `vim`, `micro` | editors | |
+| `rsync`, `rclone`, `restic` | copy, sync, back up | |
+| `man` | man pages | `man ls`, `git <cmd> --help` in the terminal |
+| `hyperfine`, `tokei` | benchmark, count code | |
+| `uv`, `ruff` | Python tools | without a Python install |
+| `yazi`, `nnn`, `mc` | file managers | |
+| `age`, `minisign` | encrypt, sign | |
+
+Which release you have: `shuttlecraft-version`. A newer one: `shuttlecraft-update-check`, or
+watch the repo's releases on GitHub (Watch > Custom > Releases).
 
 ## Defaults and your own config
 

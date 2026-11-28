@@ -56,3 +56,22 @@ base64-file() {
 
 # sman page: a man page as plain ASCII text (no formatting, straight quotes).
 sman() { man "$@" | col -bx | sed -e 's/\x1B\[[0-9;]*[mGKHF]//g' -e 's/[“”]/"/g' -e "s/[‘’]/'/g"; }
+
+# shuttlecraft-version: which Shuttlecraft release this is (etc/shuttlecraft-release, written by
+# make package; a local build has none) and the git in it.
+shuttlecraft-version() {
+	if [[ -r /etc/shuttlecraft-release ]]; then command cat /etc/shuttlecraft-release; else echo 'release (a local build, not a release)'; fi
+	git version
+}
+# shuttlecraft-update-check: the newest release on GitHub, and how to get it when it is newer.
+shuttlecraft-update-check() {
+	local have want
+	have=$(sed -n 's/^release //p' /etc/shuttlecraft-release 2>/dev/null)
+	want=$(curl -fsS https://api.github.com/repos/nvimos/shuttlecraft/releases/latest | jq -r .tag_name) || return
+	if [[ $have == "$want" ]]; then
+		echo "current $have"
+	else
+		echo "  newer $want (this is ${have:-a local build})"
+		echo "    get pwsh $(cygpath -w /)get-release.ps1 -Tag $want -Dest $(cygpath -w /..)"
+	fi
+}
