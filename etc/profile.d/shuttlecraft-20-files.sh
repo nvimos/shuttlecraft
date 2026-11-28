@@ -16,10 +16,26 @@ else
 fi
 command -v bat &>/dev/null && alias cat='bat --paging=never'
 alias can='\cat -n'
+alias la='ls -a'
 alias rm='rm -i'
 alias cp='cp -i'
+alias mv='mv -i'
+alias rd=rmdir
 alias ..='cd ..'
 alias dus='du -sm * | sort -n'
 
 md() { mkdir -p -- "$1" && cd -- "$1" && pwd; }    # make a dir and go there
-cf() { cd -- "$(dirname -- "$1")"; }               # go to the dir of a file
+# Go to a dir, or to the dir of a file (also of one that doesn't exist yet).
+cf() { if [[ -d $1 ]]; then cd -- "$1"; else cd -- "$(dirname -- "$1")"; fi; }
+cz() { local f; f=$(fzf) && cf "$f"; }             # go to the dir of a file picked with fzf
+# Delete the empty dirs under a dir (default .), deepest first, printing each.
+rmdirr() { find "${1:-.}" -mindepth 1 -type d -empty -print -delete; }
+# Pick one of the files rg finds for a pattern and open it at the first match; again until
+# an empty pick.
+vim-rg() {
+	local f
+	select f in $(rg -l -e "$1"); do
+		[[ -n $f ]] || break
+		"${EDITOR:-nvim}" "$f" "+/$1"
+	done
+}
