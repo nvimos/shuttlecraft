@@ -8,12 +8,25 @@
 
 ## 2. The link step
 
-- [x] 2.1 `scripts/link-duplicates.ps1` (link, `-Unlink`)
-- [x] 2.2 Target: identical files only (see Decisions)
-- [x] 2.3 Run by `make shuttlecraft`, `make install` and `get-release.ps1`
-- [x] 2.4 `package` ships the script; the archive itself is unchanged
-- [x] 2.5 Tested on a copy of the installed tree: versions unchanged, native git merges, second run
-      links nothing, `-Unlink` and relink
+- [x] 2.1 `scripts/link-git-core.ps1`: `CreateHardLinkW` via `Add-Type`, for each
+      `usr\lib\git-core\git-*.exe` and `git.exe`, target `ucrt64\bin\git.exe`; remove the copy
+      first, keep it if the link fails, print `linked N, copied M, saved X MB`
+- [x] 2.2 Replace every git copy with ours (decided): `ucrt64\bin\git.exe` stays the target;
+      `usr\bin\git.exe`, `usr\lib\git-core\git.exe` and the 146 builtins become it, hardlinked
+      where possible and copied otherwise. No SDK-built git is left in the tree
+- [x] 2.3 Do the replacement after `release.sh` has filled `usr` (so `extras`, `package` and the
+      archive see the final tree) and confirm which command showed the user a non-optimised build
+- [x] 2.4 Run it after `make shuttlecraft`, after `make install` (robocopy drops hardlinks), and in
+      `get-release.ps1` after unpacking
+- [ ] 2.5 `Makefile`: `package` reports the smaller archive; `install` runs the step after
+      robocopy
+- [ ] 2.6 Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
+      `git merge -s recursive` on a real merge; `fsutil hardlink list` shows the links
+- [x] 2.7 Add the same check to `scripts/smoke.sh`: every `git.exe` in the tree has the same
+      SHA-256 as `ucrt64\bin\git.exe`, so a stock copy cannot come back unnoticed
+
+2.1 is done by `scripts/link-duplicates.ps1` after `scripts/replace-stock-git.ps1` has copied ours over
+the stock files (2026-12-13). 2.5 and 2.6 need a built tree.
 
 ## 3. Filesystem checks
 

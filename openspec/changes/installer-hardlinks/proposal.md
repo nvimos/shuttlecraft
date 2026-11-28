@@ -21,19 +21,26 @@ again. It is not how git is built, it is how it is packed and unpacked.
 There is a second, quieter problem in the same folder: `ucrt64\bin\git.exe` is 5,020 KB (our build:
 mimalloc, no gettext) while the 146 copies are 3,983 KB (the SDK's stock build), and `usr\bin\git.exe`
 is the stock one too. Anything that resolves through `usr\bin` or the dashed names runs a different,
-slower git than `cmd\git.exe` and `ucrt64\bin\git.exe`.
+slower git than `cmd\git.exe` and `ucrt64\bin\git.exe`. **Decided: the SDK's git does not ship.**
+Every git a user can reach is our optimised build; nothing is left at a stock copy.
 
 Git for Windows' installer already solves both: `installer/install.iss` declares
 `CreateHardLinkW@Kernel32.dll` and uses `HardlinkOrCopyGit()` to hardlink each builtin to
 `<arch>\bin\git.exe`, `MaybeHardlinkDLLFiles()` for the DLLs next to them, and falls back to
-copying `git-wrapper.exe` when a link cannot be made. Hardlinks, not symlinks: no elevation, no
-Developer Mode, and they cannot break when the target is replaced, as long as both files are on the
-same volume.
+copying `git-wrapper.exe` when a link cannot be made. Hardlinks, not symlinks (decided: the user
+does not want symlinks): no elevation, no Developer Mode, and they cannot break when the target is
+replaced, as long as both files are on the same volume.
 
 ## What Changes
 
 Phase 1, the cheap win, no installer needed:
 
+- **Only our git in the tree (decided).** `ucrt64\bin\git.exe` is the build we compile (mimalloc, no
+  gettext, `-march=native` / x86-64-v3). Every other git in the archive — `usr\bin\git.exe`,
+  `usr\lib\git-core\git.exe`, the 146 builtins — is replaced by it: the builtins as hardlinks, the
+  `usr` copies as hardlinks where possible and copies otherwise. The SDK's stock git (3,983 KB) is
+  not shipped at all. The same rule for anything else we build: what we copy in is our optimised
+  build, not the SDK's package version.
 - A link step after every unpack: for each `usr\lib\git-core\git-*.exe` (and `git.exe`), delete the
   copy and create a hardlink to `$Dest\ucrt64\bin\git.exe` with `CreateHardLinkW` (P/Invoke, the
   same call Inno Setup uses). Fall back to leaving the copy when the link fails (exFAT, other
@@ -58,18 +65,17 @@ Phase 2, the installer the user asked for:
 
 ## Open Questions
 
-- **Hardlink or symlink?** The request said symlinks. Symlinks need SeCreateSymbolicLinkPrivilege
-  (admin) or Developer Mode, and break when the target is re-extracted on update; hardlinks need
-  neither and survive updates. Recommend hardlinks, as Git for Windows does. Confirm.
-- **Which binary do the builtins point at?** Linking to our `ucrt64\bin\git.exe` fixes the
-  build mismatch above but changes behaviour compared to today (dashed builtins switch from stock
-  2.56.1 to the mimalloc build). The alternative is to make our own `make install` produce the
-  builtins (drop `SKIP_DASHED_BUILT_INS`, or hardlink them from our binary at package time) so the
-  archive is consistent before any installer runs. Which?
+- **Root cause, for the record:** the GitHub Actions build did build the optimised git; it just
+  never replaced the `usr` copies. `make stage` installs our git with `prefix=/ucrt64` into
+  `out/stage-git/ucrt64`, which is copied over `out/Shuttlecraft/ucrt64`, while `usr\bin` and
+  `usr\lib\git-core` are filled by build-extra's `release.sh` from the SDK's *installed* git
+  package. The fix is decided (replace them with ours); what is left is where in the build to do it
+  — after `release.sh`, so `extras` and `package` see the final tree — and confirming which command
+  made the user think the shipped build was not optimised (`git version`, a bench run, a dashed
+  builtin), so the check in `smoke.sh` covers that case too.
 - **The 33 KB wrappers:** `ucrt64\share\git\git-wrapper.exe` exists, and `cmd\git.exe`,
   `cmd\git-receive-pack.exe` and `cmd\git-upload-pack.exe` are copies of it. Git for Windows copies
-  the wrapper for non-builtins and hardlinks the builtins; do those three also become links, and
-  which binary should `usr\bin\git.exe` be?
+  the wrapper for non-builtins and hardlinks the builtins; do those three also become links?
 - **Archive format:** is switching the release from `.7z` to `tar.zst` acceptable? It would store
   the links natively and shrink the download, but `get-release.ps1` would unpack with bsdtar instead
   of 7z, and Windows Explorer no longer opens it.
@@ -96,7 +102,9 @@ Phase 2, the installer the user asked for:
 ## Impact
 
 - `scripts/`: a `link-git-core.ps1` (or a shared helper used by the next two).
-- `Makefile`: link step in `shuttlecraft` and `install`; `package` reports the new size.
+- `Makefile`: link step in `shuttlecraft` and `install`; `package` reports the new size; `stage`
+  stops leaving the SDK's git in `usr` (overwrite after `release.sh` or install ours into `usr`
+  directly).
 - `scripts/get-release.ps1`: link step after unpacking.
 - `scripts/install-setup.ps1`: calls the same helper when run against an install.
 - Maybe `release.yml` and the release notes: archive name, format and size.

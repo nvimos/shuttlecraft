@@ -18,8 +18,9 @@ Measured in the v2.56.1.windows.1 release archive (34,983 files, 2,981 MB unpack
 - Direct Perl dependencies among the listed tools: `parallel`, `ack`, `tig`, `git-crypt`, `fish`,
   `mosh`, `cloc`; `cloc` also pulls `perl-parallel-forkmanager`.
 
-The user's words: disable the Git UI, the Tcl/Tk-based tools, and the tools that pull in
-`parallel`; maybe drop `parallel` itself.
+The decision: no GUI (`git-gui`, `gitk`, Tcl/Tk) and **no Perl in the distribution** — which retires
+`parallel`, `expect`, `cloc`, `ack`, `tig`, `git-crypt`, `fish` and `mosh` in one rule instead of
+eight separate arguments.
 
 ## What Changes
 
@@ -28,9 +29,10 @@ The user's words: disable the Git UI, the Tcl/Tk-based tools, and the tools that
 - Anything build-extra's PortableGit still brings in (Tcl, Tk, the `git-gui`/`gitk` scripts under
   `ucrt64\share` and `usr\share`, `cmd\git-gui.exe`, `cmd\gitk.exe`, the man pages) is pruned in the
   Shuttlecraft assembly step, so the result does not depend on the file list of a repo we do not own.
-- `packages.md`: remove `parallel`, `expect` and `cloc`. The other Perl-dependent tools
-  (`ack`, `tig`, `git-crypt`, `fish`, `mosh`) are decided in the open questions below; each removal
-  gets a line in `packages.readme.md` saying why, next to the explanations that are already there.
+- `packages.md`: remove `parallel`, `expect`, `cloc`, `ack`, `tig`, `git-crypt`, `fish` and `mosh`.
+  The reason is one rule, not eight judgements: **no Perl in the distribution**, and every one of
+  those pulls `perl` into the closure (`cloc` also `perl-parallel-forkmanager`). Each removal gets
+  a line in `packages.readme.md` saying so, next to the explanations that are already there.
 - `scripts/extras.sh` grows a guard: after resolving the dependency closure it fails if the closure
   contains `perl`, `tcl`, `tk` or `parallel`, unless `--allow-perl` / `--allow-tcl` is passed, so a
   future tool cannot silently bring the runtime back.
@@ -42,22 +44,16 @@ The user's words: disable the Git UI, the Tcl/Tk-based tools, and the tools that
 
 ## Open Questions
 
-- **"Tools that pull in parallel":** GNU `parallel` (a package, depends on `perl`) or
-  `Parallel::ForkManager` (a Perl module, pulled by `cloc`)? Both end at Perl, so the guard above
-  covers either reading, but the drop list differs.
-- **Which of the Perl tools stay?** `tig` is a text-mode UI the user might actually use, and
-  `fish`/`mosh` are shells/remote tools that happen to be Perl scripts. Keep them and accept Perl,
-  or drop them and go to zero Perl?
-- **Zero Perl, i.e. `NO_PERL=YesPlease`?** That also removes Git's own Perl scripts
-  (`git svn`, `git send-email`, `git add --interactive`'s helper, `git-cvsserver`) and the
-  `perl-*` packages Git's msys package depends on. Bigger win (another ~70 MB), but a Git that
-  cannot do `send-email`. Acceptable?
-- **`expect`?** It is listed under "used by my scripts" but nothing in this repo uses it. Confirm
-  before dropping.
+- **Zero Perl, including Git's own scripts?** The rule "no Perl in the distribution" also removes
+  `git svn`, `git send-email`, the `git add --interactive` helper and `git-cvsserver`, and the
+  `perl-*` packages the msys `git` package depends on (`NO_PERL=YesPlease`). That is the only way
+  to keep the rule absolute; confirm nothing you use depends on them.
+- **The guard's exceptions:** `--allow-perl` / `--allow-tcl` as escape hatches, or no flag at all
+  so the rule cannot be bent by accident?
 - **GUI leftovers that are not Tcl:** `git-gui--askpass` is used by some credential flows. Drop it
   with the rest, or keep the askpass shim?
 - **Is the goal size or taste?** These removals are ~15 MB (Tcl/Tk) plus ~70 MB (Perl) out of
-  2,981 MB. The 594 MB of duplicated `git-*.exe` in `usr\lib\git-core` is a different problem, see
+  2,981 MB. The 595 MB of duplicated `git-*.exe` in `usr\lib\git-core` is a different problem, see
   `installer-hardlinks`. If size is the goal, that proposal matters more.
 - **`packages.md` is a wish list, not a build list.** Today everything in it is installed. Should
   it stay one list, or split into "installed" and "candidates" so a thought does not become a

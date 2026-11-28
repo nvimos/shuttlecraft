@@ -26,8 +26,8 @@ two drift apart.
 - Excluded: the `$Dest` folder (one path entry, which covers everything started from it) plus the
   gate binaries as process entries, the way the old script does it for Git for Windows:
   `cmd\git.exe`, `ucrt64\bin\git.exe`, `bin\bash.exe`, `usr\bin\bash.exe`, `usr\bin\sh.exe`.
-- Runs only when asked (`-Defender`, name to be settled) because it needs elevation and because
-  excluding is a security decision. It prints what it would add, and with `-WhatIf` prints only.
+- Runs only with `-Defender`, because it needs elevation and because excluding is a security
+  decision. It prints what it would add, and with `-WhatIf` prints only. Never on by default.
 - `-Uninstall` removes exactly the entries `-Defender` adds (`Remove-MpPreference`), and leaves the
   user PATH and Terminal profile removal it already does untouched.
 - `Makefile`: `make install-setup DEFENDER=1` passes the switch; `make uninstall-setup` passes
@@ -38,12 +38,10 @@ two drift apart.
 
 ## Open Questions
 
-- **On by default or opt-in?** The setup repo's script is a thing you run deliberately, as admin.
-  `install-setup.ps1` today runs unelevated and writes only to the user's own environment. Opt-in
-  (`-Defender`) keeps that model; default-on means every install pops a UAC prompt.
 - **Elevate or refuse?** Either `Start-Process -Verb RunAs` to re-run itself elevated (one UAC
   prompt inside the script, and the parent has to wait and read an exit code), or refuse with the
-  exact elevated command printed. The old script just requires admin.
+  exact elevated command printed. The old script just requires admin. (Decided: opt-in via
+  `-Defender`; this one is about what the flag does when not elevated.)
 - **Which process entries exactly?** The 146 `usr\lib\git-core\git-*.exe` builtins are separate
   executables; if the path exclusion is not enough for them, they need 146 process entries or a
   wildcard (Defender supports wildcards in exclusions, worth confirming on this Windows build).

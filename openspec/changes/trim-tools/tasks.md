@@ -11,10 +11,13 @@
 
 ## 2. The tool list
 
-- [x] 2.1 Remove `parallel`, `expect`, `cloc` from `packages.md`
-- [x] 2.2 Decide the Perl-dependent ones (`ack`, `tig`, `git-crypt`, `fish`, `mosh`) and record
-      each decision in `packages.readme.md` with its reason
-- [x] 2.3 Decide on `NO_PERL` (drops Git's own Perl scripts and ~70 MB), and if yes, remove the
+- [x] 2.1 Remove `parallel`, `expect`, `cloc`, `ack`, `tig`, `git-crypt` and `mosh` from
+      `packages.md`; `fish` stays (2026-12-13: it does not hurt, and it runs without Perl). The
+      Perl part is on the `no-perl` branch
+      (was: all eight, decided: no Perl in the distribution)
+- [ ] 2.2 In `packages.readme.md`, record each removal with that one reason, not eight different
+      ones
+- [ ] 2.3 Confirm `NO_PERL` (Git's own Perl scripts go too, ~70 MB), and if yes, drop the
       `perl-*` dependencies the msys `git` package brings
 - [x] 2.4 Split `packages.md` into installed and candidates, or state in the file that it is the
       installed list
@@ -38,8 +41,8 @@
   `wincred`), mintty with `git-bash.exe`, tkinter. `git-cmd.exe` and `headless-git.exe` stay (no
   window of their own). GUI-capable programs inside other packages (`heif-view`, `pango-view`) stay.
 - Removal is `scripts/prune.ps1`, run by `make shuttlecraft`.
-- Drop `parallel` (and moreutils' `parallel.exe`), `expect`, `cloc`. Keep `ack`, `tig`,
-  `git-crypt`, `fish`, `mosh` and Perl; no `NO_PERL`.
+- Drop `parallel` (and moreutils' `parallel.exe`), `expect`, `cloc`. Perl and the packages that
+  need it are removed on the `no-perl` branch; `fish` stays.
 - 3.1: `tcl`/`tk` are left out of the closure instead of failing (sqlite and Python depend on
   them); GNU `parallel` fails the build. Perl is allowed.
 - 3.2: smoke checks that no left-out package is listed, not a full match with `packages.md`.
