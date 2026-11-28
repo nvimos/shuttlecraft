@@ -3,7 +3,7 @@
 #
 #   extras-go-cargo.sh <portable-dir> <list.md> <work-dir>
 #
-# <list.md> (doc-wip/packages.go-cargo.md) has a "## go" section whose fenced code block lists
+# <list.md> (packages.go-cargo.md) has a "## go" section whose fenced code block lists
 # `go install` paths (module/path@version) and a "## cargo" section whose block lists crate names,
 # one per line (the first word counts).
 #

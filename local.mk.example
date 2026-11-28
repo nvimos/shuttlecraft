@@ -1,0 +1,10 @@
+# Copy to local.mk (gitignored) to keep the SDK and the build output out of the clone, on a
+# Dev Drive for example. Both need NTFS or ReFS (hard links).
+SDK  = D:/ws/git-sdk-64
+OUT  = D:/ws/shuttlecraft-out
+
+# Where `make install` puts Shuttlecraft (or D= on the command line).
+DEST = C:/Tools/Shuttlecraft
+
+# Repo for `make bench-status`.
+# STATUS_REPO = D:/ws/some-big-repo

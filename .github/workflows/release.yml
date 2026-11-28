@@ -1,5 +1,6 @@
 # Build Shuttlecraft on a Windows runner and publish it as a GitHub release, on every push to
-# master. The release is tagged with the date (2026-11-28; a second one that day gets -2, -3, ...).
+# master. The release is tagged like the Git for Windows tag it builds (v2.56.1.windows.1, from the
+# patches/mimalloc.<tag>.patch name); a rebuild of the same git gets -2, -3, ...
 # Pushes that only touch docs or bench data don't build.
 #
 # Release builds target CPU=x86-64-v3 (AVX2, Haswell 2013 and newer) instead of -march=native,
@@ -13,7 +14,8 @@ on:
       - README.md
       - CLAUDE.md
       - bench/**
-      - doc-wip/readme.*
+      - doc-wip/**
+      - packages.readme.md
 
 permissions:
   contents: write
@@ -39,9 +41,9 @@ jobs:
 
       - uses: actions/checkout@v5
 
-      - name: Version from the date
+      - name: Version from the git tag
         run: |
-          $base = Get-Date -Format yyyy-MM-dd
+          $base = (Get-ChildItem patches/mimalloc.v*.patch).BaseName -replace '^mimalloc\.'
           $taken = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName')
           $v = $base; $n = 1
           while ($v -in $taken) { $n++; $v = "$base-$n" }
@@ -64,7 +66,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out/go-cargo
-          key: go-cargo-${{ env.CPU }}-${{ hashFiles('doc-wip/packages.go-cargo.md') }}
+          key: go-cargo-${{ env.CPU }}-${{ hashFiles('packages.go-cargo.md') }}
           restore-keys: go-cargo-${{ env.CPU }}-
 
       - name: Build git (no gettext, mimalloc)
@@ -84,7 +86,7 @@ jobs:
             ''
             "- $git (no gettext, mimalloc), built for $env:CPU (AVX2, Haswell 2013 and newer)"
             "- Built from commit $env:GITHUB_SHA"
-            '- Extra tools: doc-wip/packages.md and doc-wip/packages.go-cargo.md; exact versions in etc/package-versions.txt and etc/go-cargo-versions.txt'
+            '- Extra tools: packages.md and packages.go-cargo.md; exact versions in etc/package-versions.txt and etc/go-cargo-versions.txt'
             '- Install: unpack, then run install-setup.ps1 from the unpacked folder (see README)'
             '- Licenses: THIRD-PARTY.md'
           )

@@ -6,108 +6,119 @@ without winget.
 
 Windows only (10 and 11, 64-bit).
 
+## Defaults and your own config
+
+Shuttlecraft comes with defaults that use its tools: aliases, delta as git's pager, zoxide as
+`cd`. Aliases are welcome here. And your own config always wins:
+
+| layer | Shuttlecraft's | yours, wins |
+|---|---|---|
+| git | `etc/shuttlecraft.gitconfig` (included from `etc/gitconfig`) | `~/.gitconfig`, `.git/config` |
+| bash | `etc/profile.d/shuttlecraft.sh` | `~/.bash_profile`, `~/.bashrc` (run after it) |
+
+```bash
+git config --show-origin --get core.pager   # which file a git setting comes from
+unalias cat                                 # drop one alias, in ~/.bashrc
+```
+
 ## What is different from Git for Windows
 
 - **Faster git.** Built without gettext (English only) and with the mimalloc allocator, which
-  upstream Git for Windows dropped in 2.56. On a 200k-file repo, `git status` is back at 2.46
-  speed instead of more than twice as slow, and git starts up about twice as fast as the official
-  build.
-- **Optimized builds.** Releases are built for x86-64-v3 (AVX2: Intel Haswell / AMD Excavator,
-  2013 and newer). A local build uses `-march=native`.
-- **Extra tools**, from MSYS2 packages and built from source with go and cargo. The lists are
-  `doc-wip/packages.md` and `doc-wip/packages.go-cargo.md`.
-- **Git defaults that use the tools.** `etc/shuttlecraft.gitconfig`, included from the system
-  config: delta as the pager (diff, log, show, blame, `add -p`), difftastic for `git difftool`,
-  zdiff3 conflicts, histogram diffs, `fetch.prune`, `push.autoSetupRemote`, rerere. Anything in
-  your `~/.gitconfig` wins.
-- **Man pages.** `man ls`, `man rsync`, `git <cmd> --help` in the terminal (`help.format=man`).
-  Library API pages (section 3), Tcl/Tk pages and translations are left out.
+  upstream dropped in 2.56. On a 200k-file repo `git status` is back at 2.46 speed (more than
+  twice as fast as the official build), and git starts up about twice as fast.
+- **Optimized builds.** Releases target x86-64-v3 (AVX2, 2013 and newer); a local build uses
+  `-march=native`.
+- **Extra tools** from MSYS2 packages and built with go and cargo: `packages.md`,
+  `packages.go-cargo.md`.
+- **Git defaults that use the tools.** delta as the pager (diff, log, show, blame, `add -p`),
+  difftastic for `git difftool`, zdiff3 conflicts, histogram diffs, `fetch.prune`,
+  `push.autoSetupRemote`, rerere.
+- **Man pages.** `man ls`, `git <cmd> --help` in the terminal. No section 3, Tcl/Tk or
+  translations.
 
-It is built on the official Git for Windows SDK and its PortableGit layout, so `git-bash.exe`,
+Built on the official Git for Windows SDK and its PortableGit layout: `git-bash.exe`,
 `cmd\git.exe` and Git Credential Manager work as usual.
 
 ## Install a release
 
-1. Download `Shuttlecraft-<version>.7z` from
-   [Releases](https://github.com/nvimos/shuttlecraft/releases). Optionally check it against the
-   `.sha256` file:
+```powershell
+winget install 7zip.7zip Microsoft.PowerShell
 
-   ```powershell
-   (Get-FileHash -Algorithm SHA256 Shuttlecraft-2026-11-28.7z).Hash
-   ```
+# download Shuttlecraft-<version>.7z from https://github.com/nvimos/shuttlecraft/releases, then:
+(Get-FileHash -Algorithm SHA256 Shuttlecraft-v2.56.1.windows.1.7z).Hash   # compare with the .sha256
+& 'C:\Program Files\7-Zip\7z.exe' x Shuttlecraft-v2.56.1.windows.1.7z -oC:\Tools   # NTFS drive
 
-2. Unpack it with [7-Zip](https://www.7-zip.org/) to a folder on an NTFS drive, for example
-   `C:\Tools`. That gives `C:\Tools\Shuttlecraft`. (FAT/exFAT drives work but git warns about
-   "dubious ownership", because they don't record file owners.)
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -WhatIf   # shows what it does
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1           # user PATH + Windows Terminal profile
 
-3. Hook it into Windows: adds `Shuttlecraft\cmd` to your user PATH and a "Shuttlecraft"
-   profile to Windows Terminal. `-WhatIf` shows what it would do.
+winget uninstall --id Git.Git -e   # if installed: the machine PATH wins over the user PATH
+```
 
-   ```powershell
-   pwsh C:\Tools\Shuttlecraft\install-setup.ps1
-   ```
-
-4. If Git for Windows is installed, it comes first on PATH (the machine PATH wins over the user
-   PATH). Uninstall it to switch:
-
-   ```powershell
-   winget uninstall --id Git.Git -e
-   ```
-
-Your `~/.gitconfig`, SSH keys and saved credentials are not touched.
-
-To update, close every Git Bash, unpack the new release over the old folder (or into a new
-folder and delete the old one).
+`~/.gitconfig`, SSH keys and saved credentials are not touched. To update, close every Git
+Bash and unpack the new release over the old folder.
 
 ## Build it yourself
 
-Needs Windows 10/11, PowerShell 7 (`pwsh`), GNU make for Windows (`winget install
-ezwinports.make`), git, and about 25 GB on an NTFS or ReFS drive (not FAT/exFAT: the build needs
-hard links). The Git for Windows SDK is downloaded by the build; no installer is needed.
-
 ```powershell
+winget install Microsoft.PowerShell ezwinports.make Git.Git   # git only to clone
+
 git clone https://github.com/nvimos/shuttlecraft
 cd shuttlecraft
-make help                 # every target, grouped
-make fetch                # the SDK (~1.3 GB) and the sources
+make help                 # every target
+make fetch                # the SDK (~1.3 GB, to ..\git-sdk-64) and the sources
 make go-cargo-deps        # go and rust, into the SDK only
-make flags git            # build git (no gettext, mimalloc, -march=native)
-make shuttlecraft         # out\Shuttlecraft: PortableGit + this git + tools + man pages
+make flags git            # git: no gettext, mimalloc, -march=native
+make shuttlecraft         # out\Shuttlecraft
 make install D=C:/Tools/Shuttlecraft
 make install-setup D=C:/Tools/Shuttlecraft
 ```
 
-The SDK goes next to the clone (`..\git-sdk-64`, `SDK=` to change it).
+About 25 GB on NTFS or ReFS (not FAT/exFAT: the build needs hard links).
 
-Settings, as `make` variables or in a `local.mk` next to the Makefile:
+```powershell
+make shuttlecraft CPU=x86-64-v3     # portable build, like the releases
+make git MIMALLOC= NO_GETTEXT=      # git's own allocator, translated
+make extras                         # after adding a name to packages.md
+make extras-go-cargo                # after adding one to packages.go-cargo.md
+make bench-status N=5               # official vs this build; reports in bench/
+make bump                           # newest Git for Windows tag: carries the patch over
+make bump TAG=v2.56.0.windows.4     # a given tag
+make update                         # bump, then rebuild everything
+cp local.mk.example local.mk        # keep the SDK and out/ outside the clone
+```
+
+| folder | what |
+|---|---|
+| `etc/` | shipped into Shuttlecraft's `etc/`: git defaults, bash profile, completions |
+| `patches/` | `mimalloc.<tag>.patch`; its tag is the git that gets built |
+| `scripts/` | what the Makefile runs |
+| `packages*.md` | the tool lists and what each tool is |
+| `bench/` | benchmark history and reports |
+
+Settings go on the command line, as environment variables or in `local.mk`:
 
 | variable | default | what |
 |---|---|---|
-| `CPU` | `native` | `-march` for git and cargo builds; releases use `x86-64-v3` |
+| `CPU` | `native` | `-march` for git and cargo builds |
 | `NO_GETTEXT` | `YesPlease` | empty = translated git |
 | `MIMALLOC` | `YesPlease` | empty = git's default allocator |
-| `GIT_REF` | a425493416 | git commit to build; `mimalloc.patch` is made for it |
-| `PACKAGES_MD` | `doc-wip/packages.md` | the MSYS2 tool list |
-| `GO_CARGO_MD` | `doc-wip/packages.go-cargo.md` | the go and cargo tool list |
-| `D` / `DEST` | `A:/applications/Shuttlecraft` | where `make install` puts it |
-
-To add a tool, put its name in one of the two lists and run `make extras` (MSYS2 packages; the
-native ucrt64 build is taken when there is one) or `make extras-go-cargo`.
-
-`make bench`, `bench-git` and `bench-status` compare the installed Git for Windows with this
-build; the reports go to `bench/`.
+| `GIT_REF` | from `patches/mimalloc.<tag>.patch` | Git for Windows tag to build |
+| `PACKAGES_MD` | `packages.md` | MSYS2 tool list |
+| `GO_CARGO_MD` | `packages.go-cargo.md` | go and cargo tool list |
+| `SDK` | `../git-sdk-64` | where the SDK goes |
+| `D` / `DEST` | `A:/applications/Shuttlecraft` | `make install` target |
 
 ## Releases
 
-`.github/workflows/release.yml` builds Shuttlecraft on a Windows runner with `CPU=x86-64-v3`
-on every push to `master` and publishes a release tagged with the date (`2026-11-28`; a second
-release that day gets `-2`, `-3`, ...). Pushes that only change the README, CLAUDE.md or bench
-data don't build.
+Every push to `master` builds on a GitHub Windows runner (`CPU=x86-64-v3`) and publishes a
+release tagged like the git it builds: `v2.56.1.windows.1`, a rebuild of the same git
+`v2.56.1.windows.1-2`, ... Git moves only with `make bump` and a commit. Pushes that only change
+the README, CLAUDE.md or bench data don't build. See `.github/workflows/release.yml`.
 
 ## License
 
 The build scripts are MIT (LICENSE). A release bundles Git, the MSYS2 runtime and many other
-programs under their own licenses, mostly GPL: see THIRD-PARTY.md. `mimalloc.patch` changes
+programs under their own licenses, mostly GPL: see THIRD-PARTY.md. `patches/mimalloc.<tag>.patch` changes
 Git's source and is GPL-2.0 like Git.
 
 Shuttlecraft is not Git for Windows and is not endorsed by the Git or Git for Windows projects.

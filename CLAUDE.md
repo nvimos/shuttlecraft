@@ -25,7 +25,7 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 
 - **Shuttlecraft** is the name of this distribution (the user's choice; not "PortableGit"):
   `out/Shuttlecraft` is build-extra's PortableGit with the native git, the tools from
-  `doc-wip/packages.md` and the man pages on top. Bench label: `shuttlecraft`.
+  `packages.md` and the man pages on top. Bench label: `shuttlecraft`.
 - `make install` mirrors it to `DEST` (`D=` for short, default `A:/applications/Shuttlecraft`;
   asks first, refuses while something runs from there). `make install-setup` adds `DEST\cmd` to
   the user PATH and a Windows Terminal profile fragment. Defender entries for both paths are in
@@ -34,11 +34,11 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 - `extras` (`extras.sh`) adds `EXTRA_PKGS` with their dependencies from the package archives,
   restores the man pages release.sh strips, and sets `help.format=man`.
 - `extras-go-cargo` (`extras-go-cargo.sh`, also run by `portable`) builds the tools in
-  `doc-wip/packages.go-cargo.md` (not in pacman) with the SDK's go and rust (`make go-cargo-deps`)
+  `packages.go-cargo.md` (not in pacman) with the SDK's go and rust (`make go-cargo-deps`)
   and copies only the `.exe` files into `ucrt64/bin`; versions in `etc/go-cargo-versions.txt`.
   The toolchains stay in the SDK; caches and build output stay in `out/go-cargo`.
-- Tool lists: `doc-wip/packages.md` (pacman names), `doc-wip/packages.go-cargo.md`; every tool's
-  explanation goes into `doc-wip/packages.readme.md`.
+- Tool lists: `packages.md` (pacman names), `packages.go-cargo.md`; every tool's
+  explanation goes into `packages.readme.md`.
 
 ## Build choices
 
@@ -68,8 +68,8 @@ Measured with `git version` and `git status`, official = installed Git for Windo
 - **-march=native** is ~5-7% faster than the SDK's stock 2.56 build on `git status`.
 - **mimalloc** (fast allocator) explains the big-repo slowdown. Upstream dropped it in
   `37bff807b3` ("Drop mimalloc (#6231)", 2026-05-26) after benchmarking only `git repack`.
-  `make git-mi` applies `mimalloc.patch` (the reverse of that commit, minus nedmalloc; fits commit
-  a425493416 only) and builds with USE_MIMALLOC and NO_GETTEXT. Checked: `MIMALLOC_SHOW_STATS=1`
+  `make git-mi` applies `patches/mimalloc.<tag>.patch` (the reverse of that commit, minus nedmalloc; fits the tag in its name;
+  `make bump` moves it) and builds with USE_MIMALLOC and NO_GETTEXT. Checked: `MIMALLOC_SHOW_STATS=1`
   prints mimalloc's stats, and libintl-8.dll is no longer loaded. Status on UnrealEngine (fscache
   on, fsmonitor off): official ~4.6-5.6 s, native ~12 s, git-mi ~5.0-5.5 s. `git version`: git-mi
   24-42 ms, the fastest of the three (mimalloc and no gettext together; not separated yet).

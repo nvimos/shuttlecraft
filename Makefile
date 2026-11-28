@@ -17,8 +17,11 @@ OUT     ?= $(CURDIR)/out
 # Release builds (CI) set CPU=x86-64-v3 (AVX2, Haswell 2013 and newer), so they run on other PCs.
 CPU      ?= native
 OPTFLAGS ?= -O2 -march=$(CPU) -mtune=$(if $(filter native,$(CPU)),native,generic) -pipe
-# The git commit to build: mimalloc.patch is made for it. Empty = whatever `sdk init git` pulls.
-GIT_REF  ?= a425493416
+# The git to build: the Git for Windows release tag in the patch's name
+# (patches/mimalloc.<tag>.patch, one file). `make bump` moves both to the newest tag.
+MIMALLOC_PATCH := $(firstword $(wildcard $(CURDIR)/patches/mimalloc.v*.patch))
+GIT_REF  ?= $(patsubst $(CURDIR)/patches/mimalloc.%.patch,%,$(MIMALLOC_PATCH))
+GIT_URL  ?= https://github.com/git-for-windows/git
 # Release name, used by `package` (CI passes the tag).
 VERSION  ?= dev
 # Packages from MSYS2-packages that get rebuilt (the runtime is msys-2.0.dll, behind every fork/exec).
@@ -31,9 +34,9 @@ NO_GETTEXT ?= YesPlease
 # plus the man pages release.sh strips. See extras.sh.
 EXTRA_PKGS ?= bc man-db mingw-w64-ucrt-x86_64-git-doc-man
 # The user's tool list: names in the fenced code blocks, ucrt64 package preferred over msys.
-PACKAGES_MD ?= $(CURDIR)/doc-wip/packages.md
+PACKAGES_MD ?= $(CURDIR)/packages.md
 # Tools not in pacman, built from source with the SDK's go and cargo (see extras-go-cargo.sh).
-GO_CARGO_MD ?= $(CURDIR)/doc-wip/packages.go-cargo.md
+GO_CARGO_MD ?= $(CURDIR)/packages.go-cargo.md
 # Build toolchains for GO_CARGO_MD. They go into the SDK only, never into Shuttlecraft.
 GO_CARGO_PKGS ?= mingw-w64-ucrt-x86_64-go mingw-w64-ucrt-x86_64-rust
 
@@ -72,7 +75,7 @@ mingw64 = $$env:MSYSTEM = 'MINGW64'; & '$(BASH)' --noprofile --norc -c 'source /
 DEV    ?= D
 VHDX   ?= H:/vhd/devdrive.vhdx
 DEV_GB ?= 64
-devdrive = pwsh.exe -NoProfile -File '$(CURDIR)/devdrive.ps1' -Path '$(VHDX)' -Letter $(DEV) -SizeGB $(DEV_GB)
+devdrive = pwsh.exe -NoProfile -File '$(CURDIR)/scripts/devdrive.ps1' -Path '$(VHDX)' -Letter $(DEV) -SizeGB $(DEV_GB)
 ROBOCOPY = /E /COPY:DAT /DCOPY:DAT /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
 
 devdrive: ## create the Dev Drive VHDX and mount it as DEV (one UAC prompt)
@@ -107,7 +110,15 @@ SRC_REPOS ?= git build-extra MSYS2-packages
 # a fresh clone has none, and `sdk init` creates them.
 src: ## clone git, build-extra and MSYS2-packages into the SDK (usr/src); git is checked out at GIT_REF
 	$(foreach r,$(SRC_REPOS),$(call ucrt,if test -d /usr/src/$(r)/.git; then git -C /usr/src/$(r) remote get-url origin >/dev/null 2>&1 || git -C /usr/src/$(r) remote add origin https://github.com/git-for-windows/$(r); fi && sdk init $(r))$(nl))
-	$(if $(GIT_REF),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git checkout -q --detach $(GIT_REF); }))
+	$(if $(GIT_REF),$(call ucrt,cd /usr/src/git && { git rev-parse -q --verify $(GIT_REF)^{commit} >/dev/null || git fetch -q $(GIT_URL) tag $(GIT_REF); } && if test $$(git rev-parse HEAD) != $$(git rev-parse $(GIT_REF)^{commit}); then git reset -q --hard && git checkout -q --detach $(GIT_REF) && echo checked out $(GIT_REF); fi))
+
+# Not run by a build: releases build the pinned tag, so a bump is a commit you can review.
+bump: ## move GIT_REF to the newest Git for Windows release tag (TAG= for another): carry the mimalloc patch over (3-way) and rename it
+	$(call ucrt,bash $$(cygpath -u $(CURDIR))/scripts/bump.sh $$(cygpath -u $(CURDIR))/patches $(TAG))
+
+update: ## bump, then src, flags, git and shuttlecraft at the new tag
+	@$(MAKE) --no-print-directory bump
+	@$(MAKE) --no-print-directory src flags git shuttlecraft
 
 deps: ## install makedepends and download and patch the sources of MSYS_PKGS (makepkg --nobuild)
 	$(foreach p,$(MSYS_PKGS),$(call msys,cd /usr/src/MSYS2-packages/$(p) && sdk makepkg --nobuild)$(nl))
@@ -143,7 +154,7 @@ flags: ## write OPTFLAGS into the SDK's makepkg drop-ins and usr/src/git/config.
 # start-up and the big-repo status time. Empty = git's default allocator.
 MIMALLOC ?= YesPlease
 git: ## build git.exe in usr/src/git (UCRT64, config.mak; mimalloc.patch unless MIMALLOC is empty)
-	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(CURDIR))/mimalloc.patch; }))
+	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(MIMALLOC_PATCH)); }))
 	$(call ucrt,make -C /usr/src/git -j$$(nproc))
 
 # A second git version (a tag) built the same way, for A/B against the current one: is a
@@ -164,7 +175,7 @@ git-ref: ## build REF (default v2.46.2.windows.1) in usr/src/git-ref, copy git.e
 # nedmalloc, which is gone too) and applies to the commit usr/src/git is on. Worktree usr/src/git-mi,
 # runnable copy in out/git-mi. Check with: MIMALLOC_SHOW_STATS=1 out/git-mi/git.exe version
 git-mi: ## build the current git with mimalloc (mimalloc.patch) in usr/src/git-mi, copy git.exe and its DLLs to out/git-mi
-	$(call ucrt,if test ! -e /usr/src/git-mi/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mi HEAD && git -C /usr/src/git-mi apply --index $$(cygpath -u $(CURDIR))/mimalloc.patch; fi)
+	$(call ucrt,if test ! -e /usr/src/git-mi/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mi HEAD && git -C /usr/src/git-mi apply --index $$(cygpath -u $(MIMALLOC_PATCH)); fi)
 	@Set-Content -Path '$(SRC)/git-mi/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)'
 	$(call ucrt,make -C /usr/src/git-mi -j$$(nproc))
 	@$(call ucrt,d=$$(cygpath -u $(OUT))/git-mi && mkdir -p $$d && cp /usr/src/git-mi/git.exe $$d/ && set -o pipefail && ldd /usr/src/git-mi/git.exe | grep -oE /ucrt64/bin/[[:alnum:]_.+-]+ | xargs -r cp -t $$d/ && echo built $(OUT)/git-mi/git.exe)
@@ -174,7 +185,7 @@ git-mi: ## build the current git with mimalloc (mimalloc.patch) in usr/src/git-m
 # MINGW64 (no new packages, leaf packages being dropped): this target will stop working one day.
 # Needs mingw64-old-deps. Worktree usr/src/git-mingw64, runnable copy in out/git-mingw64-old.
 git-mingw64-old: ## build git like git-mi on the retiring MINGW64 (msvcrt) toolchain, copy it to out/git-mingw64-old
-	$(call mingw64,if test ! -e /usr/src/git-mingw64/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mingw64 HEAD; fi && cd /usr/src/git-mingw64 && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(CURDIR))/mimalloc.patch; })
+	$(call mingw64,if test ! -e /usr/src/git-mingw64/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mingw64 HEAD; fi && cd /usr/src/git-mingw64 && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(MIMALLOC_PATCH)); })
 	@Set-Content -Path '$(SRC)/git-mingw64/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)'
 	$(call mingw64,make -C /usr/src/git-mingw64 -j$$(nproc))
 	@$(call mingw64,d=$$(cygpath -u $(OUT))/git-mingw64-old && mkdir -p $$d && cp /usr/src/git-mingw64/git.exe $$d/ && set -o pipefail && ldd /usr/src/git-mingw64/git.exe | grep -oE /mingw64/bin/[[:alnum:]_.+-]+ | xargs -r cp -t $$d/ && echo built $(OUT)/git-mingw64-old/git.exe)
@@ -210,7 +221,7 @@ RUN_ID = $(eval RUN_ID := $(shell Get-Date -Format yyyy-MM-dd_HHmmss))$(RUN_ID)
 # the time per run, and append a row to BENCH_CSV.
 time = New-Item -ItemType Directory -Force '$(BENCH_DIR)' | Out-Null; & '$(2)' $(3) | Out-Null; $$t = Measure-Command { 1..$(BENCH_RUNS) | ForEach-Object { & '$(2)' $(3) | Out-Null } }; $$ms = $$t.TotalMilliseconds; '{0,7:N0} ms {1,6:N1} ms/run {2}' -f $$ms, ($$ms / $(BENCH_RUNS)), '$(1)'; [pscustomobject]@{ run = '$(RUN_ID)'; target = '$@'; case = '$(1)'.Trim() -replace '\s+', ' '; runs = $(BENCH_RUNS); total_ms = [int]$$ms; ms_per_run = [math]::Round($$ms / $(BENCH_RUNS), 1); version = (& '$(2)' --version | Select-Object -First 1); repo = '$(BENCH_REPO)'; exe = '$(2)' } | Export-Csv -Append -NoTypeInformation -Path '$(BENCH_CSV)'
 # Write the report of this run and print where the data went.
-bench-report = & '$(CURDIR)/bench-report.ps1' -Csv '$(BENCH_CSV)' -Run '$(RUN_ID)' -Target '$@' -Baseline '$(INSTALLED)'
+bench-report = & '$(CURDIR)/scripts/bench-report.ps1' -Csv '$(BENCH_CSV)' -Run '$(RUN_ID)' -Target '$@' -Baseline '$(INSTALLED)'
 # Render the newest report in the terminal.
 GLOW_WIDTH ?= $(or $(W),115)
 
@@ -229,18 +240,19 @@ shuttlecraft: stage ## build Shuttlecraft in out/Shuttlecraft: build-extra's Por
 	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/sh.exe,$(SHUTTLE)/usr/bin/)
 	@$(MAKE) --no-print-directory extras
 	@$(MAKE) --no-print-directory extras-go-cargo
-	@$(MAKE) --no-print-directory gitconfig
+	@$(MAKE) --no-print-directory defaults
 	$$env:PATH = '$(subst /,\,$(SHUTTLE))\ucrt64\bin;C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(SHUTTLE)' -NoNewWindow -Wait
 
 extras: ## add the tools in PACKAGES_MD and EXTRA_PKGS (bc, man) and the man pages to out/Shuttlecraft (run by shuttlecraft)
-	$(call msys,bash $$(cygpath -u $(CURDIR))/extras.sh $$(cygpath -u $(SHUTTLE)) --list $$(cygpath -u $(PACKAGES_MD)) $(EXTRA_PKGS))
+	$(call msys,bash $$(cygpath -u $(CURDIR))/scripts/extras.sh $$(cygpath -u $(SHUTTLE)) --list $$(cygpath -u $(PACKAGES_MD)) $(EXTRA_PKGS))
 
 extras-go-cargo: ## build the tools in GO_CARGO_MD and copy only their .exe files to out/Shuttlecraft (caches in out/go-cargo; run by shuttlecraft)
-	$(call ucrt,bash $$(cygpath -u $(CURDIR))/extras-go-cargo.sh $$(cygpath -u $(SHUTTLE)) $$(cygpath -u $(GO_CARGO_MD)) $$(cygpath -u $(OUT))/go-cargo)
+	$(call ucrt,bash $$(cygpath -u $(CURDIR))/scripts/extras-go-cargo.sh $$(cygpath -u $(SHUTTLE)) $$(cygpath -u $(GO_CARGO_MD)) $$(cygpath -u $(OUT))/go-cargo)
 
-gitconfig: ## copy shuttlecraft.gitconfig (delta, difftastic, ...) to out/Shuttlecraft/etc and include it from the system gitconfig (run by shuttlecraft)
-	@Copy-Item -Force '$(CURDIR)/shuttlecraft.gitconfig' '$(SHUTTLE)/etc/'; Write-Output 'copied shuttlecraft.gitconfig'
+defaults: ## copy etc/ (git defaults, bash profile, completions) to out/Shuttlecraft/etc and include shuttlecraft.gitconfig from the system gitconfig (run by shuttlecraft)
+	@Get-ChildItem -Recurse -File '$(CURDIR)/etc' | ForEach-Object { $$rel = [IO.Path]::GetRelativePath('$(CURDIR)/etc', $$_.FullName); $$to = Join-Path '$(SHUTTLE)/etc' $$rel; New-Item -ItemType Directory -Force (Split-Path $$to) | Out-Null; Copy-Item -Force $$_.FullName $$to; Write-Output ('copied etc/' + ($$rel -replace '\\', '/')) }
 	@& '$(SHUTTLE)/cmd/git.exe' config -f '$(SHUTTLE)/etc/gitconfig' include.path shuttlecraft.gitconfig; Write-Output '   set include.path=shuttlecraft.gitconfig'
+	@New-Item -ItemType Directory -Force '$(SHUTTLE)/etc/shuttlecraft' | Out-Null; & '$(SHUTTLE)/ucrt64/bin/zoxide.exe' init bash --cmd cd | Set-Content -NoNewline:$$false '$(SHUTTLE)/etc/shuttlecraft/zoxide.bash'; Write-Output 'wrote etc/shuttlecraft/zoxide.bash'
 
 bench: ## time bash -c true and git status (BENCH_RUNS each) in the installed Git and Shuttlecraft
 	@$(call time,official     bash -c true,$(INSTALLED)/usr/bin/bash.exe,-c true)
@@ -290,13 +302,13 @@ install: ## mirror out/Shuttlecraft to DEST (D= for short; default A:/applicatio
 	@robocopy '$(SHUTTLE)' '$(DEST)' /MIR /COPY:DAT /DCOPY:DAT /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($$LASTEXITCODE -ge 8) { exit 1 }; 'mirrored $(SHUTTLE) -> $(DEST)'
 
 install-setup: ## add DEST/cmd to the user PATH and a Windows Terminal profile for DEST (WHATIF=1: dry run)
-	pwsh.exe -NoProfile -File '$(CURDIR)/install-setup.ps1' -Dest '$(DEST)' $(if $(WHATIF),-WhatIf)
+	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' $(if $(WHATIF),-WhatIf)
 
 # The release archive: out/Shuttlecraft-VERSION.7z plus a .sha256 next to it. It unpacks into a
 # Shuttlecraft/ folder. install-setup.ps1 and the license notes ride along at the top.
 PACKAGE := $(OUT)/Shuttlecraft-$(VERSION).7z
 package: ## pack out/Shuttlecraft into out/Shuttlecraft-VERSION.7z (+ .sha256) for a release
-	@Copy-Item -Force '$(CURDIR)/install-setup.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
+	@Copy-Item -Force '$(CURDIR)/scripts/install-setup.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
 	@if (Test-Path '$(PACKAGE)') { Remove-Item '$(PACKAGE)' }
 	@& '$(SDK)/ucrt64/bin/7z.exe' a -t7z -mx=7 -mmt=on -bso0 -bsp0 '$(PACKAGE)' '$(SHUTTLE)'; if ($$LASTEXITCODE) { exit 1 }
 	@$$h = (Get-FileHash -Algorithm SHA256 '$(PACKAGE)').Hash.ToLower(); Set-Content -NoNewline '$(PACKAGE).sha256' ('{0}  {1}' -f $$h, (Split-Path -Leaf '$(PACKAGE)')); '  packed {0} ({1:N0} MB)' -f '$(PACKAGE)', ((Get-Item '$(PACKAGE)').Length / 1MB)
@@ -324,7 +336,7 @@ status: ## versions of the installed git, the built git and the SDK sources
 	@if (Test-Path '$(SRC)/git/git.exe') { & '$(SRC)/git/git.exe' --version } else { 'built git: none' }
 	@Get-ChildItem '$(SRC)' -Directory | ForEach-Object { '{0,-16} {1}' -f $$_.Name, (git -C $$_.FullName log -1 --format='%h %cs' 2>$$null) }
 
-.PHONY: devdrive mount unmount move remove-old fetch sdk src deps sdk-update mingw64-old-deps go-cargo-deps shell build flags git git-ref git-mi git-mingw64-old msys-pkgs test stage shuttlecraft extras extras-go-cargo bench bench-git bench-status install install-setup package clean clean-flags clean-sdk help status
+.PHONY: devdrive mount unmount move remove-old fetch sdk src bump update deps sdk-update mingw64-old-deps go-cargo-deps shell build flags git git-ref git-mi git-mingw64-old msys-pkgs test stage shuttlecraft extras extras-go-cargo defaults bench bench-git bench-status install install-setup package clean clean-flags clean-sdk help status
 
 define nl
 

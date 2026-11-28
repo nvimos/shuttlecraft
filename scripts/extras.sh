@@ -4,7 +4,7 @@
 #
 #   extras.sh <portable-dir> [--list <file.md>] <package>...
 #
-# --list reads tool names from the fenced code blocks of a Markdown file (doc-wip/packages.md).
+# --list reads tool names from the fenced code blocks of a Markdown file (packages.md).
 # A name resolves to the native ucrt64 package (mingw-w64-ucrt-x86_64-<name>) when there is one,
 # else to the msys package <name>; names pacman doesn't know are reported and skipped.
 #
