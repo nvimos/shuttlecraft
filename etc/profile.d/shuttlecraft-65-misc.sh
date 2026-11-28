@@ -36,11 +36,15 @@ errno() {
 	esac
 }
 
-# is-binary file: says binary or text on stderr; exit 0 for binary, 1 for text (UTF-8 is text).
+# is-binary file: says binary or text on stderr; exit 0 for binary, 1 for text, 2 if missing.
+# Looks at the first 32 KB for characters that are not printable or space.
 is-binary() {
+	local count
 	[[ -e $1 ]] || { echo "$1: file not found" >&2; return 2; }
-	if [[ ! -s $1 ]] || grep -qI . "$1"; then echo "$1: text" >&2; return 1; fi
-	echo "$1: binary" >&2
+	count=$(head -c 32768 "$1" | tr -d '[:graph:][:space:]«»✓✗✓…' | wc -c)
+	if [[ $count -gt 0 ]]; then echo "$1: binary" >&2; return 0; fi
+	echo "$1: text" >&2
+	return 1
 }
 
 # base64-file file: prints commands that recreate the file (gzip + base64), to paste elsewhere.

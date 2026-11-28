@@ -74,9 +74,9 @@ weeks() (
 )
 week() { weeks | awk -v w="$(date +%W)" '$3 == w'; }   # this week
 
-# days-since date: the days from a date (or a year) to today, numbered.
+# days-since [date]: the days from a date (or a year; default 1987-12-28) to today, numbered.
 days-since() {
-	local from=${1:?days-since date}
+	local from=${1:-1987-12-28}
 	[[ $from =~ ^[0-9]{4}$ ]] && from=$from-01-01
 	days "$from" "$(date -d tomorrow +%F)" | command cat -n
 }

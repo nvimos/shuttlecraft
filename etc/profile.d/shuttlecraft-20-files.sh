@@ -51,24 +51,30 @@ ls-reverse-ext() { find . -name "${1:-*.js}" | sort | awk -F/ '{ for (i = NF; i 
 perms() { stat -c '%A %4a %-8U %-8G %u:%g %n' "$@"; }  # mode, octal, owner, group
 rsync-progress() { rsync -a --info=progress2,stats1 --no-i-r -h "$@"; }   # one overall progress line
 
-# archive-dir dir...: tar each dir (zstd, else pigz, else gzip) next to it; prints time and sizes.
-# The dir stays.
+# archive-dir dir...: replace each dir with a tarball next to it (zstd, else pigz, else gzip).
+# The dir is removed only when tar succeeded and the tarball exists. Prints per dir: seconds,
+# MB before, MB after, ratio, MB/s, files/s, name.
 archive-dir() {
-	local ext=gz comp=gzip d tar t
+	local ext=gz comp=gzip d tar t files before after
 	command -v pigz &>/dev/null && comp='pigz -T0'
 	command -v zstd &>/dev/null && { ext=zst; comp='zstd -T0'; }
 	for d; do
 		[[ -d $d ]] || { echo "skipped $d (not a dir)" >&2; continue; }
 		d=${d%/} tar=${d%/}.tar.$ext t=$SECONDS
-		tar -c -f "$tar" --use-compress-program="$comp" "$d" || continue
-		printf '%4ds %6s MB -> %6s MB %s\n' $(( SECONDS - t )) "$(du -sm "$d" | cut -f1)" "$(du -sm "$tar" | cut -f1)" "$tar"
+		if tar -c -f "$tar" --use-compress-program="$comp" "$d" && [[ -f $tar ]]; then
+			t=$(( SECONDS - t )); (( t < 1 )) && t=1
+			files=$(tar tf "$tar" | wc -l)
+			before=$(du -sm "$d" | cut -f1) after=$(du -sm "$tar" | cut -f1)
+			printf '%ds %d 100%% %d %.0f%% %.0fmb/s %.0ffiles/s %s\n' "$t" "$before" "$after" \
+				"$(( before ? 100 * after / before : 0 ))" "$(( before / t ))" "$(( files / t ))" "$d"
+			command rm -rf -- "$d"
+		fi
 	done
 }
 
-# mv-pv from to: move one big file with a pv progress bar (copy, then delete the source).
+# mv-pv from to: copy one big file with a pv progress bar (to may be a dir).
 mv-pv() {
 	local from=$1 to=$2
-	[[ -f $from ]] || { echo "mv-pv: not a file: $from" >&2; return 1; }
-	[[ -d $to ]] && to=$to/${from##*/}
-	pv -tpear -s "$(stat -c %s -- "$from")" < "$from" > "$to" && command rm -- "$from"
+	[[ -f $from && -d $to ]] && to=$to/${from##*/}
+	pv -t -pear -s "$(stat -c %s -- "$from")" < "$from" > "$to"
 }

@@ -31,11 +31,20 @@ git-of() (
 	exit 1
 )
 
-# git-gc-all [dir]: git gc in every repo under a dir.
+# git-gc-all [dir]: git gc in every repo under a dir. A repo git refuses (exit 128: dubious
+# ownership) is added to safe.directory in ~/.gitconfig and gc'd again.
 git-gc-all() {
 	local g d
 	find "${1:-.}" -name .git -prune -print | while IFS= read -r g; do
-		d=$(dirname -- "$g"); echo "$d"; git -C "$d" gc --quiet
+		d=$(realpath -- "$(dirname -- "$g")")
+		echo "$d"
+		git -C "$d" gc 2>/dev/null
+		if [[ $? -eq 128 ]]; then
+			echo "added 'safe' $d"
+			git config --global --add safe.directory "$d"
+			git -C "$d" gc
+			echo
+		fi
 	done
 }
 

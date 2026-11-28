@@ -39,13 +39,24 @@ sans() {
 }
 
 ## columns with awk: number args are columns, other args go to awk (-F, ...)
-# aa 3 4 / aa 1,5 / aa -1: print those columns (-1 is the last), default 1 2.
+# aa 3 4 / aa 1,5 / aa -1: print those columns (-1 is the last), default 1 2. Empty columns
+# are skipped.
 aa() {
 	local a c=() o=()
-	for a; do if [[ $a =~ ^-?[0-9,]+$ ]]; then c+=("${a//,/ }"); else o+=("$a"); fi; done
-	awk "${o[@]}" -v cols="${c[*]:-1 2}" '
-		BEGIN { n = split(cols, c, " ") }
-		{ for (i = 1; i <= n; i++) { k = c[i] < 0 ? NF + c[i] + 1 : c[i]; printf "%s%s", $k, (i < n ? OFS : ORS) } }'
+	for a; do if [[ $a =~ ^-*[0-9,]+$ ]]; then c+=("${a//,/ }"); else o+=("$a"); fi; done
+	awk "${o[@]}" -v argnum="${c[*]:-1 2}" '
+		BEGIN { split(argnum, cols, " "); len = length(cols) }
+		{
+			for (i in cols) {
+				field = cols[i]
+				if (field < 0) field = NF + field + 1
+				if ($(field) != "") {
+					if (NF == cols[i] || len == 1 || i == len) printf "%s", $(field)
+					else printf "%s%s", $(field), OFS
+				}
+			}
+			printf "%s", ORS
+		}'
 }
 # awk-sum [col], awk-Avg [col]: sum or average of a column (default 1).
 awk-sum() {
@@ -79,7 +90,12 @@ awk-range() {
 		{ e = t ? t : NF; s = ""; for (i = f; i <= e && i <= NF; i++) s = s (s == "" ? "" : OFS) $i; print s }'
 }
 awk-uniq() { awk '!seen[$0]++' "$@"; }                                  # drop repeats, keep the order
-awk-count-dupes() { awk '{ n[$0]++ } END { for (l in n) print n[l], l }' "$@"; }
+# awk-count-dupes [report=N]: count of each line; report=N also prints the counts every N lines.
+awk-count-dupes() {
+	awk 'BEGIN { for (i = 1; i < ARGC; i++) if (ARGV[i] ~ /report=[0-9]+/) { split(ARGV[i], parts, "="); report = parts[2] } }
+		{ if (report && NR % report == 0) for (i in _) print _[i], i }
+		{ _[$0]++ } END { for (i in _) print _[i], i }' "$@"
+}
 dupes() { awk-count-dupes "$@" | sort -n; }                             # most frequent last
 awk-arg-last() { awk '{ print $NF }' "$@"; }                            # the last column
 alias awk-last=awk-arg-last
