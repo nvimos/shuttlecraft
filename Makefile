@@ -103,9 +103,10 @@ sdk: ## shallow-clone the Git for Windows SDK to SDK (skipped if it is there)
 # MSYS2-packages is only needed for msys-pkgs (CI leaves it out: SRC_REPOS='git build-extra').
 SRC_REPOS ?= git build-extra MSYS2-packages
 
-# The SDK ships usr/src/<repo> as empty repos, some without a remote; add origin before `sdk init`.
+# Some SDKs have usr/src/<repo> as empty repos without a remote (add origin before `sdk init`);
+# a fresh clone has none, and `sdk init` creates them.
 src: ## clone git, build-extra and MSYS2-packages into the SDK (usr/src); git is checked out at GIT_REF
-	$(foreach r,$(SRC_REPOS),$(call ucrt,cd /usr/src/$(r) && { git remote get-url origin >/dev/null 2>&1 || git remote add origin https://github.com/git-for-windows/$(r); } && sdk init $(r))$(nl))
+	$(foreach r,$(SRC_REPOS),$(call ucrt,if test -d /usr/src/$(r)/.git; then git -C /usr/src/$(r) remote get-url origin >/dev/null 2>&1 || git -C /usr/src/$(r) remote add origin https://github.com/git-for-windows/$(r); fi && sdk init $(r))$(nl))
 	$(if $(GIT_REF),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git checkout -q --detach $(GIT_REF); }))
 
 deps: ## install makedepends and download and patch the sources of MSYS_PKGS (makepkg --nobuild)
