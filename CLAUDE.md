@@ -1,0 +1,109 @@
+# git-rebuild
+
+Rebuild Git for Windows (git.exe, bash.exe, the MSYS2 runtime) from source, tuned for this
+machine (i7-8550U, Windows 11 Home), and package it as a PortableGit with extra tools.
+Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for Makefile rules).
+
+## Layout
+
+- `D:` is a 64 GB Dev Drive (ReFS) inside `H:\vhd\devdrive.vhdx`. After every reboot: `make mount`
+  (one UAC prompt). `H:` is exFAT (no hard links, no file owners) and `C:` has ~8 GB free, so
+  neither can hold the build.
+- `D:\ws\git-sdk-64`: the Git for Windows SDK (shallow clone of git-for-windows/git-sdk-64). It is
+  the whole toolchain (gcc, make, pacman, makepkg); no installer is needed. Sources in `usr/src/`:
+  `git`, `build-extra`, `MSYS2-packages`, plus worktrees `git-ref`, `git-mi`, `git-mingw64`.
+- `D:\ws\git-rebuild`: this project. `out/` is build output (`make clean` deletes it);
+  `bench/` holds benchmark history and reports and is kept.
+- Old exFAT copies `H:\ws\git-sdk-64` and `H:\ws\git-rebuild` still exist; `make remove-old`
+  deletes them (asks first).
+
+## Workflow
+
+`make fetch` -> `make flags git` -> `make portable` (runs `stage`, `release.sh`, overlays, `extras`,
+post-install) -> `make bench` / `bench-git` / `bench-status`. `make shell` opens an SDK shell.
+
+- `out/PortableGit` is the result: build-extra's PortableGit with the native git copied over it.
+- `extras` (`extras.sh`) adds `EXTRA_PKGS` with their dependencies from the package archives,
+  restores the man pages release.sh strips, and sets `help.format=man`.
+
+## Build choices
+
+- `OPTFLAGS = -O2 -march=native -mtune=native -pipe`, written by `flags` into `config.mak` and the
+  SDK's makepkg drop-ins (`etc/makepkg*.conf.d/native.conf`).
+- `NO_GETTEXT = YesPlease`: English only, no translations, no `libintl-8.dll` at start-up. The user
+  only uses English. Not yet in the measured native build: rebuild with `make flags git portable`.
+- `NO_RUST = YesPlease`: git's Rust parts (varint, hash, csum_file, loose, optional sha1dc) are
+  optional until Git 3.0 and need a windows-gnu Rust in the SDK; with NO_RUST the C code is used.
+- `DEVELOPER =` and `SKIP_DASHED_BUILT_INS = YesPlease`.
+
+## Findings
+
+Measured with `git version` and `git status`, official = installed Git for Windows 2.46.2.
+
+- **Why UCRT64:** Git for Windows moved from MINGW64 (msvcrt) to UCRT64 in v2.56.0 (Sep 2026),
+  because MSYS2 deprecated MINGW64 (2026-03-15) and dropped Windows 8.1 (2026-02-28); MINGW64
+  packages are being dropped during regular updates.
+- **Start-up: gettext on UCRT64, not the C runtime itself.** With gettext, every UCRT64 build
+  starts ~20-30 ms slower before `main()` (trace2 `start`): official 2.46.2 ~15-38 ms, 2.46.2
+  rebuilt on UCRT64 (`make git-ref`, has gettext and 2.46's mimalloc) ~60-70 ms, native 2.56.1
+  ~35-65 ms. Without gettext and with mimalloc, UCRT64 (`git-mi`) and MINGW64
+  (`git-mingw64-old`) both start in ~15 ms, faster than official (27 ms). Since git-ref had
+  mimalloc but was still slow, gettext is the likely cost (its locale set-up at start-up).
+  Not yet measured on its own: native without gettext, default allocator. Not the drive,
+  not Defender, not DLL count.
+- **-march=native** is ~5-7% faster than the SDK's stock 2.56 build on `git status`.
+- **mimalloc** (fast allocator) explains the big-repo slowdown. Upstream dropped it in
+  `37bff807b3` ("Drop mimalloc (#6231)", 2026-05-26) after benchmarking only `git repack`.
+  `make git-mi` applies `mimalloc.patch` (the reverse of that commit, minus nedmalloc; fits commit
+  a425493416 only) and builds with USE_MIMALLOC and NO_GETTEXT. Checked: `MIMALLOC_SHOW_STATS=1`
+  prints mimalloc's stats, and libintl-8.dll is no longer loaded. Status on UnrealEngine (fscache
+  on, fsmonitor off): official ~4.6-5.6 s, native ~12 s, git-mi ~5.0-5.5 s. `git version`: git-mi
+  24-42 ms, the fastest of the three (mimalloc and no gettext together; not separated yet).
+  Both runs were noisy.
+- **Big repo** (`bench-status`, H:/ws/UnrealEngine, 204k files, exFAT, N=5): without fsmonitor
+  2.56 took ~11-12 s vs 4.3 s for official; with fsmonitor 2.56 took ~2.3-2.9 s vs 6.7 s.
+  That run predates the fscache fix below; rerun it.
+- **fscache**: the SDK's `etc/gitconfig` has no `core.fscache`, the official and PortableGit ones
+  do. The bench targets pass `BENCH_GITOPTS = -c core.fscache=true` to every git.
+- `git-mingw64-old`: same 2.56 commit on the old MINGW64 toolchain (`mingw64-old-deps` installs
+  it, 629 MB), with NO_GETTEXT and mimalloc. `-old` because MINGW64 is going away. It starts as
+  fast as `git-mi`, so going back to MINGW64 buys nothing once gettext is off.
+- `bench-status` on UnrealEngine (exFAT) is very noisy: runs of 11-12 s hit whichever build ran
+  during a bad stretch; quiet runs are ~3-3.8 s for all builds. Unexplained (exFAT or OS cache).
+- Man pages: `extras.sh` drops sections 3 (library APIs) and n (Tcl/Tk) and translations;
+  5.6 MB of pages remain (sections 1, 5, 7, 8). The PortableGit is ~460 MB.
+
+## Tools to include (EXTRA_PKGS)
+
+The user comes from Linux and wants a well-stocked Git Bash instead of winget installs. Current:
+`bc man-db mingw-w64-ucrt-x86_64-git-doc-man`. Proposed next set (not added yet; ucrt64 ones need
+the `mingw-w64-ucrt-x86_64-` prefix): jq parallel moreutils fd ripgrep ack fzf bat eza tree rsync
+pv zip unzip p7zip wget just sd yq delta lazygit tig github-cli shfmt hyperfine tmux procps-ng
+ncdu socat dos2unix. Heavy, only on request: python/uv, nodejs, go, rust, neovim, ffmpeg.
+Not in pacman: shellcheck, php, dig/host, nmap, exiftool, htop, screen, units, pandoc, glow,
+direnv, duf, entr, lsof. Prefer ucrt64 (native, faster) over msys builds when both exist.
+
+## Preferences
+
+- Benchmarks and reports follow the user-level `report-tables` skill: one line per row, short
+  lowercase labels, baseline row plus deltas, history CSV plus a report file per run, print where
+  the data went, open the newest report with glow (`bench-show`).
+- Case labels: `official` (installed Git, the baseline), `sdk` (SDK's stock build), `native`
+  (this build), `ref`, prefixed with `fsmonitor` when it is on and nothing when off.
+- `N=5` is short for `BENCH_RUNS=5`.
+- Background jobs are fine for long builds and benchmarks, but don't time anything while a
+  compiler runs (check for cc1.exe/gcc.exe/make.exe first).
+
+## Pitfalls hit
+
+- Recipes: no double quotes (they are mangled on the way to pwsh); single quotes only.
+- `GIT_EDITOR` in the environment breaks release.sh (`unexport GIT_EDITOR`).
+- The SDK shell must not inherit the Windows PATH (`MSYS2_PATH_TYPE=minimal`), or rustup and the
+  installed Git leak in. Post-install runs with a PATH of only the portable and System32.
+- `post-install.bat` does `CD` without `/D` and cmd won't run it from the current directory
+  (`NoDefaultCurrentDirectoryInExePath`): start it with `-WorkingDirectory` and `.\`.
+- The git-sdk-64 repo strips man pages that pacman still lists; take files from the package
+  archives (`pacman -Sw`), not from the SDK disk. Use `-Sy` (stale lists 404) and `-dd` for
+  download-only (a stale SDK has dependency conflicts). This bsdtar can't read `-T -`.
+- 2.46 needs `git-ref-ucrt64` overrides to build on UCRT64 (it treated UCRT64 as 32-bit).
+- On H: (exFAT) git needs `safe.directory`; the Makefile exports it for every child git.

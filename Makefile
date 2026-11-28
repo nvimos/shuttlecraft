@@ -19,6 +19,11 @@ OPTFLAGS ?= -O2 -march=native -mtune=native -pipe
 MSYS_PKGS ?= msys2-runtime bash
 # Git's optional Rust parts need a windows-gnu Rust toolchain in the SDK; empty = build them.
 NO_RUST ?= YesPlease
+# English only: no translations, no libintl-8.dll at start-up. Empty = translated git.
+NO_GETTEXT ?= YesPlease
+# Packages added to the PortableGit on top of what release.sh puts in (with their dependencies),
+# plus the man pages release.sh strips. See extras.sh.
+EXTRA_PKGS ?= bc man-db mingw-w64-ucrt-x86_64-git-doc-man
 
 BASH := $(SDK)/usr/bin/bash.exe
 SRC  := $(SDK)/usr/src
@@ -40,6 +45,9 @@ unexport GIT_EDITOR
 # single quotes.
 ucrt = $$env:MSYSTEM = 'UCRT64'; & '$(BASH)' --noprofile --norc -c 'source /etc/profile && $(1)'
 msys = $$env:MSYSTEM = 'MSYS';   & '$(BASH)' --noprofile --norc -c 'source /etc/profile && $(1)'
+# $(call mingw64,cmd): the same as a MINGW64 (msvcrt) shell, for git-mingw64-old only. MSYS2 is
+# retiring MINGW64, hence the -old in the target names.
+mingw64 = $$env:MSYSTEM = 'MINGW64'; & '$(BASH)' --noprofile --norc -c 'source /etc/profile && $(1)'
 
 # `make help` prints the `##@` lines as section headers and `target: ## text` as entries.
 
@@ -90,6 +98,16 @@ deps: ## install makedepends and download and patch the sources of MSYS_PKGS (ma
 sdk-update: ## update the SDK's packages (pacman -Syu)
 	$(call msys,pacman -Syu --noconfirm)
 
+# The old MINGW64 (msvcrt) toolchain and git's libraries for it, for git-mingw64-old. The SDK moved
+# to UCRT64 and has no /mingw64 anymore; MSYS2 is dropping MINGW64 packages, so this may stop working.
+MINGW64_OLD_PKGS ?= gcc curl openssl zlib pcre2 expat libiconv
+mingw64-old-deps: ## install the retiring MINGW64 toolchain and git's libraries for it into the SDK
+	@New-Item -ItemType Directory -Force '$(SDK)/mingw64' | Out-Null  # else /mingw64 resolves to mingw64.exe and pacman sees a conflict
+	$(call msys,pacman -S --needed --noconfirm $(addprefix mingw-w64-x86_64-,$(MINGW64_OLD_PKGS)))
+
+shell: ## open an interactive SDK shell (UCRT64, with pacman, gcc, sdk) in a new window
+	Start-Process '$(SDK)/git-bash.exe'
+
 ##@ build
 
 build: flags git msys-pkgs ## everything: flags, git, MSYS_PKGS
@@ -98,11 +116,44 @@ flags: ## write OPTFLAGS into the SDK's makepkg drop-ins and usr/src/git/config.
 	@New-Item -ItemType Directory -Force '$(SDK)/etc/makepkg.conf.d', '$(SDK)/etc/makepkg_mingw.conf.d' | Out-Null
 	@Set-Content -Path '$(SDK)/etc/makepkg.conf.d/native.conf' -Value 'CFLAGS=''$(OPTFLAGS)''', 'CXXFLAGS=''$(OPTFLAGS)'''
 	@Set-Content -Path '$(SDK)/etc/makepkg_mingw.conf.d/native.conf' -Value 'CFLAGS+='' $(OPTFLAGS)''', 'CXXFLAGS+='' $(OPTFLAGS)'''
-	@Set-Content -Path '$(SRC)/git/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)'
+	@Set-Content -Path '$(SRC)/git/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)'
 	@Write-Output 'wrote $(SDK)/etc/makepkg.conf.d/native.conf' 'wrote $(SDK)/etc/makepkg_mingw.conf.d/native.conf' 'wrote $(SRC)/git/config.mak'
 
 git: ## build git.exe in usr/src/git (UCRT64, config.mak)
 	$(call ucrt,make -C /usr/src/git -j$$(nproc))
+
+# A second git version (a tag) built the same way, for A/B against the current one: is a
+# difference the toolchain or the git code? Worktree usr/src/git-ref, runnable copy in out/git-ref.
+REF ?= v2.46.2.windows.1
+# Tags before UCRT64 support (2.46) treat an unknown MSYSTEM as 32-bit (-D_USE_32BIT_TIME_T,
+# --large-address-aware): undo that and set what newer config.mak.uname sets for UCRT64.
+# No-ops for a tag that already knows UCRT64.
+git-ref-ucrt64 = 'COMPAT_CFLAGS := $$(filter-out -D_USE_32BIT_TIME_T,$$(COMPAT_CFLAGS))', 'BASIC_LDFLAGS := $$(filter-out -Wl$$(comma)--large-address-aware,$$(BASIC_LDFLAGS))', 'BASIC_LDFLAGS += -Wl,--pic-executable,-e,mainCRTStartup', 'prefix = /ucrt64', 'HOST_CPU = x86_64', 'ETC_GITCONFIG = ../etc/gitconfig', 'ETC_GITATTRIBUTES = ../etc/gitattributes'
+git-ref: ## build REF (default v2.46.2.windows.1) in usr/src/git-ref, copy git.exe and its DLLs to out/git-ref
+	$(call ucrt,cd /usr/src/git && { git rev-parse -q --verify $(REF)^{commit} >/dev/null || git fetch origin tag $(REF); } && if test -e /usr/src/git-ref/.git; then git -C /usr/src/git-ref checkout -q --detach $(REF); else git worktree add -f --detach /usr/src/git-ref $(REF); fi)
+	@Set-Content -Path '$(SRC)/git-ref/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', $(git-ref-ucrt64)
+	$(call ucrt,make -C /usr/src/git-ref -j$$(nproc))
+	@$(call ucrt,d=$$(cygpath -u $(OUT))/git-ref && mkdir -p $$d && cp /usr/src/git-ref/git.exe $$d/ && set -o pipefail && ldd /usr/src/git-ref/git.exe | grep -oE /ucrt64/bin/[[:alnum:]_.+-]+ | xargs -r cp -t $$d/ && echo built $(OUT)/git-ref/git.exe)
+
+# The current git with mimalloc linked in again. Git for Windows dropped it in 37bff807b3 ("Drop
+# mimalloc", 2026-05) after finding no gain in repack. mimalloc.patch reverts that drop (minus
+# nedmalloc, which is gone too) and applies to the commit usr/src/git is on. Worktree usr/src/git-mi,
+# runnable copy in out/git-mi. Check with: MIMALLOC_SHOW_STATS=1 out/git-mi/git.exe version
+git-mi: ## build the current git with mimalloc (mimalloc.patch) in usr/src/git-mi, copy git.exe and its DLLs to out/git-mi
+	$(call ucrt,if test ! -e /usr/src/git-mi/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mi HEAD && git -C /usr/src/git-mi apply --index $$(cygpath -u $(CURDIR))/mimalloc.patch; fi)
+	@Set-Content -Path '$(SRC)/git-mi/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)'
+	$(call ucrt,make -C /usr/src/git-mi -j$$(nproc))
+	@$(call ucrt,d=$$(cygpath -u $(OUT))/git-mi && mkdir -p $$d && cp /usr/src/git-mi/git.exe $$d/ && set -o pipefail && ldd /usr/src/git-mi/git.exe | grep -oE /ucrt64/bin/[[:alnum:]_.+-]+ | xargs -r cp -t $$d/ && echo built $(OUT)/git-mi/git.exe)
+
+# The current git like git-mi (mimalloc.patch, no gettext), but on the old MINGW64 (msvcrt)
+# toolchain: is the slower start-up of 2.56 the UCRT runtime? -old because MSYS2 is retiring
+# MINGW64 (no new packages, leaf packages being dropped): this target will stop working one day.
+# Needs mingw64-old-deps. Worktree usr/src/git-mingw64, runnable copy in out/git-mingw64-old.
+git-mingw64-old: ## build git like git-mi on the retiring MINGW64 (msvcrt) toolchain, copy it to out/git-mingw64-old
+	$(call mingw64,if test ! -e /usr/src/git-mingw64/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mingw64 HEAD; fi && cd /usr/src/git-mingw64 && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(CURDIR))/mimalloc.patch; })
+	@Set-Content -Path '$(SRC)/git-mingw64/config.mak' -Value 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)'
+	$(call mingw64,make -C /usr/src/git-mingw64 -j$$(nproc))
+	@$(call mingw64,d=$$(cygpath -u $(OUT))/git-mingw64-old && mkdir -p $$d && cp /usr/src/git-mingw64/git.exe $$d/ && set -o pipefail && ldd /usr/src/git-mingw64/git.exe | grep -oE /mingw64/bin/[[:alnum:]_.+-]+ | xargs -r cp -t $$d/ && echo built $(OUT)/git-mingw64-old/git.exe)
 
 msys-pkgs: ## build the MSYS_PKGS packages (*.pkg.tar.xz next to each PKGBUILD)
 	$(foreach p,$(MSYS_PKGS),$(call msys,cd /usr/src/MSYS2-packages/$(p) && sdk makepkg -f)$(nl))
@@ -117,12 +168,27 @@ MSYS_PKG  := $(SRC)/MSYS2-packages
 # Git for Windows to compare against, and the repo and run count for `bench`.
 INSTALLED  ?= C:/Program Files/Git
 BENCH_REPO ?= $(SRC)/git
-BENCH_RUNS ?= 20
+# N=5 is short for BENCH_RUNS=5.
+BENCH_RUNS ?= $(or $(N),20)
 
 # $(call overlay,file,dir): copy a built file into the portable Git if it was built.
 overlay = if (Test-Path '$(1)') { Copy-Item -Force '$(1)' '$(2)'; Write-Output 'copied $(notdir $(1))' }
-# $(call time,label,exe,args): run exe BENCH_RUNS times and print the total.
-time = $$t = Measure-Command { 1..$(BENCH_RUNS) | ForEach-Object { & '$(2)' $(3) | Out-Null } }; '{0,7:N0} ms {1}' -f $$t.TotalMilliseconds, '$(1)'
+# Bench results: every case is appended to results.csv (history), every run gets a report-*.md.
+# Not in out/, so `make clean` keeps them.
+BENCH_DIR ?= $(CURDIR)/bench
+BENCH_CSV := $(BENCH_DIR)/results.csv
+# One id per make invocation, the same for all cases of a run (evaluated once, on first use).
+RUN_ID = $(eval RUN_ID := $(shell Get-Date -Format yyyy-MM-dd_HHmmss))$(RUN_ID)
+
+# $(call time,label,exe,args): one warm-up run, then run exe BENCH_RUNS times, print the total and
+# the time per run, and append a row to BENCH_CSV.
+time = New-Item -ItemType Directory -Force '$(BENCH_DIR)' | Out-Null; & '$(2)' $(3) | Out-Null; $$t = Measure-Command { 1..$(BENCH_RUNS) | ForEach-Object { & '$(2)' $(3) | Out-Null } }; $$ms = $$t.TotalMilliseconds; '{0,7:N0} ms {1,6:N1} ms/run {2}' -f $$ms, ($$ms / $(BENCH_RUNS)), '$(1)'; [pscustomobject]@{ run = '$(RUN_ID)'; target = '$@'; case = '$(1)'.Trim() -replace '\s+', ' '; runs = $(BENCH_RUNS); total_ms = [int]$$ms; ms_per_run = [math]::Round($$ms / $(BENCH_RUNS), 1); version = (& '$(2)' --version | Select-Object -First 1); repo = '$(BENCH_REPO)'; exe = '$(2)' } | Export-Csv -Append -NoTypeInformation -Path '$(BENCH_CSV)'
+# Write the report of this run and print where the data went.
+bench-report = & '$(CURDIR)/bench-report.ps1' -Csv '$(BENCH_CSV)' -Run '$(RUN_ID)' -Target '$@' -Baseline '$(INSTALLED)'
+# Render the newest report in the terminal.
+GLOW_WIDTH ?= $(or $(W),115)
+
+bench-show = glow (Get-ChildItem '$(BENCH_DIR)/report-*.md' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -w $(GLOW_WIDTH)
 
 stage: ## make install the built git into out/stage-git (prefix /ucrt64, nothing is rebuilt)
 	$(call ucrt,make -C /usr/src/git install DESTDIR=$$(cygpath -u $(OUT))/stage-git)
@@ -135,13 +201,46 @@ portable: stage ## build-extra's PortableGit from the SDK, unpacked to out/Porta
 	@$(call overlay,$(MSYS_PKG)/msys2-runtime/pkg/msys2-runtime/usr/bin/msys-2.0.dll,$(PORTABLE)/usr/bin/)
 	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/bash.exe,$(PORTABLE)/usr/bin/)
 	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/sh.exe,$(PORTABLE)/usr/bin/)
-	$$env:PATH = 'C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(PORTABLE)' -NoNewWindow -Wait
+	@$(MAKE) --no-print-directory extras
+	$$env:PATH = '$(subst /,\,$(PORTABLE))\ucrt64\bin;C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(PORTABLE)' -NoNewWindow -Wait
+
+extras: ## add EXTRA_PKGS (bc, man, git man pages) and all man pages to out/PortableGit (run by portable)
+	$(call msys,bash $$(cygpath -u $(CURDIR))/extras.sh $$(cygpath -u $(PORTABLE)) $(EXTRA_PKGS))
 
 bench: ## time bash -c true and git status (BENCH_RUNS each) in the installed and the portable Git
-	@$(call time,installed bash -c true,$(INSTALLED)/usr/bin/bash.exe,-c true)
-	@$(call time,portable  bash -c true,$(PORTABLE)/usr/bin/bash.exe,-c true)
-	@$(call time,installed git status,$(INSTALLED)/cmd/git.exe,-C '$(BENCH_REPO)' status)
-	@$(call time,portable  git status,$(PORTABLE)/cmd/git.exe,-C '$(BENCH_REPO)' status)
+	@$(call time,official bash -c true,$(INSTALLED)/usr/bin/bash.exe,-c true)
+	@$(call time,portable bash -c true,$(PORTABLE)/usr/bin/bash.exe,-c true)
+	@$(call time,official git status,$(INSTALLED)/cmd/git.exe,-C '$(BENCH_REPO)' status)
+	@$(call time,portable git status,$(PORTABLE)/cmd/git.exe,-C '$(BENCH_REPO)' status)
+	@$(bench-report)
+	@$(bench-show)
+
+# The real git.exe of each (not the cmd/ wrapper): installed (mingw64), the SDK's stock build and
+# the native build (both ucrt64), so a difference is the build or the git version, not the wrapper.
+# Each reads its own etc/gitconfig, and the SDK's has no core.fscache: set it for all of them.
+BENCH_GITOPTS ?= -c core.fscache=true
+bench-git: ## time git status (BENCH_RUNS each) for installed, SDK stock and native git, fsmonitor off and on
+	@$(call time,official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,fsmonitor official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(call time,fsmonitor sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(call time,fsmonitor native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(bench-report)
+	@$(bench-show)
+
+# The same cases as bench-git on a big real repo (UnrealEngine: ~204k tracked files, on exFAT).
+STATUS_REPO ?= H:/ws/UnrealEngine
+bench-status: BENCH_REPO = $(STATUS_REPO)
+bench-status: ## time git status (BENCH_RUNS each) like bench-git, on the big repo STATUS_REPO
+	@$(call time,official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=false status)
+	@$(call time,fsmonitor official,$(INSTALLED)/mingw64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(call time,fsmonitor sdk     ,$(SDK)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(call time,fsmonitor native  ,$(PORTABLE)/ucrt64/bin/git.exe,-C '$(BENCH_REPO)' $(BENCH_GITOPTS) -c core.fsmonitor=true status)
+	@$(bench-report)
+	@$(bench-show)
 
 ##@ clean
 
@@ -166,7 +265,7 @@ status: ## versions of the installed git, the built git and the SDK sources
 	@if (Test-Path '$(SRC)/git/git.exe') { & '$(SRC)/git/git.exe' --version } else { 'built git: none' }
 	@Get-ChildItem '$(SRC)' -Directory | ForEach-Object { '{0,-16} {1}' -f $$_.Name, (git -C $$_.FullName log -1 --format='%h %cs' 2>$$null) }
 
-.PHONY: devdrive mount unmount move remove-old fetch sdk src deps sdk-update build flags git msys-pkgs test stage portable bench clean clean-flags clean-sdk help status
+.PHONY: devdrive mount unmount move remove-old fetch sdk src deps sdk-update mingw64-old-deps shell build flags git git-ref git-mi git-mingw64-old msys-pkgs test stage portable extras bench bench-git bench-status clean clean-flags clean-sdk help status
 
 define nl
 
