@@ -16,6 +16,10 @@ Windows only (10 and 11, 64-bit).
   2013 and newer). A local build uses `-march=native`.
 - **Extra tools**, from MSYS2 packages and built from source with go and cargo. The lists are
   `doc-wip/packages.md` and `doc-wip/packages.go-cargo.md`.
+- **Git defaults that use the tools.** `etc/shuttlecraft.gitconfig`, included from the system
+  config: delta as the pager (diff, log, show, blame, `add -p`), difftastic for `git difftool`,
+  zdiff3 conflicts, histogram diffs, `fetch.prune`, `push.autoSetupRemote`, rerere. Anything in
+  your `~/.gitconfig` wins.
 - **Man pages.** `man ls`, `man rsync`, `git <cmd> --help` in the terminal (`help.format=man`).
   Library API pages (section 3), Tcl/Tk pages and translations are left out.
 

@@ -1,0 +1,44 @@
+# Shuttlecraft's git defaults, shipped as etc/shuttlecraft.gitconfig and included from the
+# system config etc/gitconfig (`make gitconfig`). The system level is the lowest: any setting in
+# ~/.gitconfig or a repo's .git/config wins. `git config --show-origin --get core.pager` shows
+# which one is in effect.
+
+# delta for diff, log -p, show and blame; less is its pager (n / N jump between files).
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	line-numbers = true
+
+# Conflict markers also show the merge base; moved lines get their own colour.
+[merge]
+	conflictStyle = zdiff3
+[diff]
+	algorithm = histogram
+	colorMoved = default
+	tool = difftastic
+
+# `git difftool` shows a syntax-aware diff with difftastic, paged, without asking per file.
+[difftool]
+	prompt = false
+[difftool "difftastic"]
+	cmd = difft \"$LOCAL\" \"$REMOTE\"
+[pager]
+	difftool = true
+
+[fetch]
+	prune = true
+[push]
+	autoSetupRemote = true
+[rerere]
+	enabled = true
+[branch]
+	sort = -committerdate
+[tag]
+	sort = version:refname
+[column]
+	ui = auto
+[help]
+	autocorrect = prompt

@@ -229,6 +229,7 @@ shuttlecraft: stage ## build Shuttlecraft in out/Shuttlecraft: build-extra's Por
 	@$(call overlay,$(MSYS_PKG)/bash/pkg/bash/usr/bin/sh.exe,$(SHUTTLE)/usr/bin/)
 	@$(MAKE) --no-print-directory extras
 	@$(MAKE) --no-print-directory extras-go-cargo
+	@$(MAKE) --no-print-directory gitconfig
 	$$env:PATH = '$(subst /,\,$(SHUTTLE))\ucrt64\bin;C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(SHUTTLE)' -NoNewWindow -Wait
 
 extras: ## add the tools in PACKAGES_MD and EXTRA_PKGS (bc, man) and the man pages to out/Shuttlecraft (run by shuttlecraft)
@@ -236,6 +237,10 @@ extras: ## add the tools in PACKAGES_MD and EXTRA_PKGS (bc, man) and the man pag
 
 extras-go-cargo: ## build the tools in GO_CARGO_MD and copy only their .exe files to out/Shuttlecraft (caches in out/go-cargo; run by shuttlecraft)
 	$(call ucrt,bash $$(cygpath -u $(CURDIR))/extras-go-cargo.sh $$(cygpath -u $(SHUTTLE)) $$(cygpath -u $(GO_CARGO_MD)) $$(cygpath -u $(OUT))/go-cargo)
+
+gitconfig: ## copy shuttlecraft.gitconfig (delta, difftastic, ...) to out/Shuttlecraft/etc and include it from the system gitconfig (run by shuttlecraft)
+	@Copy-Item -Force '$(CURDIR)/shuttlecraft.gitconfig' '$(SHUTTLE)/etc/'; Write-Output 'copied shuttlecraft.gitconfig'
+	@& '$(SHUTTLE)/cmd/git.exe' config -f '$(SHUTTLE)/etc/gitconfig' include.path shuttlecraft.gitconfig; Write-Output '   set include.path=shuttlecraft.gitconfig'
 
 bench: ## time bash -c true and git status (BENCH_RUNS each) in the installed Git and Shuttlecraft
 	@$(call time,official     bash -c true,$(INSTALLED)/usr/bin/bash.exe,-c true)
