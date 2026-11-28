@@ -6,8 +6,7 @@
 #
 # git-version (2.56.1.windows.1) is what `git version` must print; empty = not checked.
 # SMOKE_SHELL_MS: start-up budget of an interactive login shell (default 3000).
-# Prints one line per check, `passed <check>` or `failed <check> <detail>` (`known` for a known
-# bug, a failure with SMOKE_STRICT=1); exit 1 if any failed.
+# Prints one line per check, `passed <check>` or `failed <check> <detail>`; exit 1 if any failed.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 want=${1:-}
@@ -57,14 +56,12 @@ MIMALLOC_SHOW_STATS=1 git version 2>&1 >/dev/null | grep -q 'heap stats' && pass
 
 # man: pages render, git help uses them, no section 3.
 MANPAGER=cat man git 2>&1 | grep -q 'git - the stupid content tracker' && pass 'man git' || fail "man git: $(MANPAGER=cat man git 2>&1 | head -1)"
-# Known broken (2026-11-28): git help sets MANPATH to "<Windows path>:...", which the MSYS man
-# can't split, so it says "No manual entry". Reported as known; SMOKE_STRICT=1 fails on it.
+# git help puts a Windows path in MANPATH; man.shuttlecraft.cmd (etc/shuttlecraft.gitconfig)
+# drops it. Without that viewer, or without col, this says "No manual entry" or nothing.
 if MANPAGER=cat PAGER=cat git status --help 2>&1 | grep -q 'git-status - Show the working tree status'; then
 	pass 'git status --help'
-elif [[ -n ${SMOKE_STRICT:-} ]]; then
-	fail "git status --help: $(MANPAGER=cat PAGER=cat git status --help 2>&1 | head -1)"
 else
-	printf '%7s %s\n' known "git status --help: $(MANPAGER=cat PAGER=cat git status --help 2>&1 | head -1) (MANPATH from git help)"
+	fail "git status --help: $(MANPAGER=cat PAGER=cat git status --help 2>&1 | head -1)"
 fi
 if [[ -d /usr/share/man/man3 || -d /ucrt64/share/man/man3 ]]; then fail 'man section 3 is shipped'; else pass 'no man section 3'; fi
 

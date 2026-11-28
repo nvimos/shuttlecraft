@@ -45,3 +45,11 @@
 	ui = auto
 [help]
 	autocorrect = prompt
+
+# `git <cmd> --help` (help.format=man): git puts its man dir in front of MANPATH as a Windows
+# path (D:/...), and man splits MANPATH at the colon, so it finds no page. This viewer drops
+# MANPATH; man then finds git's pages from PATH (/ucrt64/bin -> /ucrt64/share/man).
+[man]
+	viewer = shuttlecraft
+[man "shuttlecraft"]
+	cmd = unset MANPATH; man
