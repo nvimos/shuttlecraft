@@ -5,6 +5,19 @@
 #
 # Release builds target CPU=x86-64-v3 (AVX2, Haswell 2013 and newer) instead of -march=native,
 # so they run on PCs other than the runner.
+#
+# Publishing uses RELEASE_TOKEN, not GITHUB_TOKEN: the nvimos organization sets Actions workflow
+# permissions to read-only ("Write permissions for workflows are disabled by the organization"), so
+# `permissions: contents: write` here cannot grant write and `gh release create` gets
+# "HTTP 403: Resource not accessible by integration". RELEASE_TOKEN is a fine-grained PAT on
+# nvimos/shuttlecraft with Contents: read and write (plus Workflows: read and write if it ever
+# creates tags at a commit that touched .github/workflows). To rotate it:
+#   gh secret set RELEASE_TOKEN --repo nvimos/shuttlecraft
+# Without the secret the workflow still builds, but the publish step fails with a clear message
+# instead of a bare 403 (and the guard below stops it before the ~1h build).
+#
+# Build and release are separate jobs so a publish failure can be retried without rebuilding:
+#   gh run rerun <run-id> --job <publish job id>
 name: release
 
 on:
@@ -31,6 +44,8 @@ jobs:
   build:
     runs-on: windows-2025
     timeout-minutes: 360
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         shell: pwsh
@@ -45,13 +60,31 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Version from the git tag
+        id: version
         run: |
           $base = (Get-ChildItem patches/mimalloc.v*.patch).BaseName -replace '^mimalloc\.'
           $taken = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName')
           $v = $base; $n = 1
           while ($v -in $taken) { $n++; $v = "$base-$n" }
           "VERSION=$v" >> $env:GITHUB_ENV
+          "version=$v" >> $env:GITHUB_OUTPUT
           "version $v"
+
+      # Fail here, in seconds, rather than after an hour of building and packaging. The token is
+      # checked against the repo's own `permissions.push`, which is what matters to the release API.
+      - name: Release token can write
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          $can = gh api "repos/$env:GITHUB_REPOSITORY" --jq .permissions.push
+          if ($can -ne 'true') {
+            throw @"
+          The token that publishes releases cannot write to $env:GITHUB_REPOSITORY.
+          Set the RELEASE_TOKEN secret (fine-grained PAT, Contents: read and write):
+            gh secret set RELEASE_TOKEN --repo $env:GITHUB_REPOSITORY
+          GITHUB_TOKEN cannot be used: the nvimos organization disables write permissions for workflows.
+          "@
+          }
 
       - name: GNU make for Windows
         run: choco install make --no-progress -y
@@ -90,7 +123,7 @@ jobs:
         run: |
           $git = (& 'out/Shuttlecraft/cmd/git.exe' version)
           $notes = @(
-            "Shuttlecraft $env:VERSION: a Git for Windows distribution with a faster git and extra tools."
+            "Shuttlecraft $env:VERSION`: a Git for Windows distribution with a faster git and extra tools."
             ''
             "- $git (no gettext, mimalloc), built for $env:CPU (AVX2, Haswell 2013 and newer)"
             "- Built from commit $env:GITHUB_SHA"
@@ -100,5 +133,51 @@ jobs:
           )
           Set-Content -Path out/notes.md -Value $notes
 
+      # Keeps the built archive around so the publish job (or a rerun of it) doesn't rebuild.
+      # Already 7z-compressed, so store it as-is.
+      - name: Upload the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: shuttlecraft
+          path: |
+            out/Shuttlecraft-*.7z
+            out/Shuttlecraft-*.7z.sha256
+            out/notes.md
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: shuttlecraft
+          path: out
+
+      - name: Release token can write
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          $can = gh api "repos/$env:GITHUB_REPOSITORY" --jq .permissions.push
+          if ($can -ne 'true') {
+            throw @"
+          The token that publishes releases cannot write to $env:GITHUB_REPOSITORY.
+          Set the RELEASE_TOKEN secret (fine-grained PAT, Contents: read and write):
+            gh secret set RELEASE_TOKEN --repo $env:GITHUB_REPOSITORY
+          GITHUB_TOKEN cannot be used: the nvimos organization disables write permissions for workflows.
+          "@
+          }
+
       - name: Publish the release
-        run: gh release create $env:VERSION "out/Shuttlecraft-$env:VERSION.7z" "out/Shuttlecraft-$env:VERSION.7z.sha256" --target $env:GITHUB_SHA --title "Shuttlecraft $env:VERSION" --notes-file out/notes.md
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          Get-ChildItem out
+          gh release create $env:VERSION "out/Shuttlecraft-$env:VERSION.7z" "out/Shuttlecraft-$env:VERSION.7z.sha256" --target $env:GITHUB_SHA --title "Shuttlecraft $env:VERSION" --notes-file out/notes.md
