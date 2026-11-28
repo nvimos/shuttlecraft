@@ -1,5 +1,5 @@
 # Build Shuttlecraft on a Windows runner and publish it as a GitHub release, on every push to
-# master. The release is tagged with the date (2026.11.28; a second one that day gets .2, .3, ...).
+# master. The release is tagged with the date (2026-11-28; a second one that day gets -2, -3, ...).
 # Pushes that only touch docs or bench data don't build.
 #
 # Release builds target CPU=x86-64-v3 (AVX2, Haswell 2013 and newer) instead of -march=native,
@@ -41,10 +41,10 @@ jobs:
 
       - name: Version from the date
         run: |
-          $base = Get-Date -Format yyyy.MM.dd
+          $base = Get-Date -Format yyyy-MM-dd
           $taken = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName')
           $v = $base; $n = 1
-          while ($v -in $taken) { $n++; $v = "$base.$n" }
+          while ($v -in $taken) { $n++; $v = "$base-$n" }
           "VERSION=$v" >> $env:GITHUB_ENV
           "version $v"
 

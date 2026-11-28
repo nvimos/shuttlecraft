@@ -29,7 +29,7 @@ It is built on the official Git for Windows SDK and its PortableGit layout, so `
    `.sha256` file:
 
    ```powershell
-   (Get-FileHash -Algorithm SHA256 Shuttlecraft-2026.11.28.7z).Hash
+   (Get-FileHash -Algorithm SHA256 Shuttlecraft-2026-11-28.7z).Hash
    ```
 
 2. Unpack it with [7-Zip](https://www.7-zip.org/) to a folder on an NTFS drive, for example
@@ -96,8 +96,8 @@ build; the reports go to `bench/`.
 ## Releases
 
 `.github/workflows/release.yml` builds Shuttlecraft on a Windows runner with `CPU=x86-64-v3`
-on every push to `master` and publishes a release tagged with the date (`2026.11.28`; a second
-release that day gets `.2`, `.3`, ...). Pushes that only change the README, CLAUDE.md or bench
+on every push to `master` and publishes a release tagged with the date (`2026-11-28`; a second
+release that day gets `-2`, `-3`, ...). Pushes that only change the README, CLAUDE.md or bench
 data don't build.
 
 ## License
