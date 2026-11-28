@@ -36,8 +36,9 @@ NO_RUST ?= YesPlease
 # English only: no translations, no libintl-8.dll at start-up. Empty = translated git.
 NO_GETTEXT ?= YesPlease
 # Packages added to Shuttlecraft on top of what release.sh puts in (with their dependencies),
-# plus the man pages release.sh strips. See scripts/extras.sh.
-EXTRA_PKGS ?= bc man-db mingw-w64-ucrt-x86_64-git-doc-man
+# plus the man pages release.sh strips. See scripts/extras.sh. util-linux: release.sh takes only
+# part of it, and man needs its col.
+EXTRA_PKGS ?= bc man-db util-linux mingw-w64-ucrt-x86_64-git-doc-man
 # The tool list: names in the fenced code blocks, ucrt64 package preferred over msys.
 PACKAGES_MD ?= $(CURDIR)/packages.md
 # Tools not in pacman, built from source with the SDK's go and cargo.

@@ -94,32 +94,39 @@ for f in $(archive $want); do
 	printf '%7s %s (%d files)\n' added "$p" "$n"
 done
 
-# Dependencies the portable already has, but older: a new tool may need their DLLs under a new
-# name (libgit2 wants OpenSSL 4's libcrypto-4-x64.dll, the portable has libcrypto-3-x64.dll).
-# Add only the DLLs the portable lacks; the ones its own programs use are never replaced.
+# Dependencies the portable already has, but older or only in part: a new tool may need their
+# DLLs under a new name (libgit2 wants OpenSSL 4's libcrypto-4-x64.dll, the portable has -3;
+# rsync wants msys-crypto-4.dll, groff msys-stdc++-6.dll), and release.sh takes only part of
+# some packages (util-linux without col, which man needs). So from each of them, add the files
+# the portable lacks (minus $drop). Files that are there are never replaced, and no X.exe is
+# added next to a script X (Cygwin would run the .exe: moreutils' parallel.exe would shadow
+# GNU parallel).
 for f in $(archive $(comm -12 <(echo "$tree") <(echo "$have"))); do
-	{ bsdtar -tf "$f" | grep -E '^ucrt64/bin/[^/]+\.dll$' || true; } | while read -r x; do
-		test -e "$dest/$x" || echo "$x"
+	{ bsdtar -tf "$f" | grep -vE "$drop|/\$|^\.[A-Z]" || true; } | while read -r x; do
+		test -e "$dest/$x" && continue
+		[[ $x == *.exe ]] && test -e "$dest/${x%.exe}" && continue
+		echo "$x"
 	done >"$tmp"
 	test -s "$tmp" || continue
 	bsdtar -xf "$f" -C "$dest" -T "$tmp"
 	p="$(bsdtar -xOf "$f" .PKGINFO | sed -n 's/^pkgname = //p') $(bsdtar -xOf "$f" .PKGINFO | sed -n 's/^pkgver = //p')"
-	while read -r x; do printf '%7s %s (%s)\n' added "${x##*/}" "$p"; done <"$tmp"
+	printf '%7s %s (%d missing files: %s)\n' added "$p" "$(grep -c . "$tmp")" "$(grep -E '/bin/[^/]+$' "$tmp" | sed 's,.*/,,' | head -5 | tr '\n' ' ')"
 done
 
-# Every program and DLL in ucrt64/bin must find its DLLs there or in System32 (api-ms-* and
-# ext-ms-* are API sets, not files).
-for x in "$dest"/ucrt64/bin/*.exe "$dest"/ucrt64/bin/*.dll; do
+# Every program and DLL in ucrt64/bin and usr/bin must find its DLLs in its own folder or in
+# System32 (api-ms-* and ext-ms-* are API sets, not files). Reports only; `make smoke` fails.
+for x in "$dest"/ucrt64/bin/*.exe "$dest"/ucrt64/bin/*.dll "$dest"/usr/bin/*.exe "$dest"/usr/bin/*.dll; do
 	for d in $(/ucrt64/bin/objdump -p "$x" 2>/dev/null | sed -n 's/^\s*DLL Name: //p'); do
 		[[ ${d,,} == api-ms-* || ${d,,} == ext-ms-* ]] && continue
-		if ! test -e "$dest/ucrt64/bin/$d" && ! test -e "/c/Windows/System32/$d"; then
-			printf '%7s %s needs %s\n' missing "${x##*/}" "$d"
+		if ! test -e "${x%/*}/$d" && ! test -e "/c/Windows/System32/$d"; then
+			printf '%7s %s needs %s\n' missing "${x#"$dest"/}" "$d"
 		fi
 	done
 done | sort -u
 
 # Man pages of the packages that were in the portable already: only their share/man trees.
-owners=$(echo "$have" | xargs pacman -Ql 2>/dev/null | grep '/share/man/.' | cut -d' ' -f1 | sort -u)
+# pacman -Ql fails for packages the SDK hasn't installed (exit 123 from xargs): skip those.
+owners=$(echo "$have" | { xargs pacman -Ql 2>/dev/null || true; } | grep '/share/man/.' | cut -d' ' -f1 | sort -u)
 total=0
 for f in $(archive $owners); do
 	total=$((total + $(extract "$f" '^([^/]+|usr)/share/man/')))
