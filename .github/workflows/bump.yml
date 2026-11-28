@@ -1,0 +1,96 @@
+# Watch for new Git for Windows release tags. Daily (and by hand), run `make bump` on a Windows
+# runner:
+# - a newer tag and the mimalloc patch carries over: push branch bump/<tag> and open a pull
+#   request; merging it starts the release build for that git
+# - the patch conflicts on the newer tag: open an issue (once per tag) with the steps
+# - already current: nothing
+name: bump
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Git for Windows tag to bump to (empty = the newest)
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SRC_REPOS: git
+    steps:
+      - name: Git long paths (the SDK has deep paths)
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v5
+
+      - name: GNU make for Windows
+        run: choco install make --no-progress -y
+
+      - name: Git for Windows SDK and git's source
+        run: make sdk src
+
+      - name: make bump
+        run: |
+          $before = (Get-ChildItem patches/mimalloc.v*.patch).Name
+          $out = make bump TAG='${{ inputs.tag }}' 2>&1 | Tee-Object -Variable lines
+          $lines | ForEach-Object { "$_" }
+          $after = (Get-ChildItem patches/mimalloc.v*.patch -ErrorAction Ignore).Name
+          $conflict = ($lines | Select-String '^\s*conflict (\S+)' | Select-Object -Last 1).Matches.Groups[1].Value
+          if ($conflict) {
+            "RESULT=conflict" >> $env:GITHUB_ENV; "TAG=$conflict" >> $env:GITHUB_ENV
+            "OLD=$($before -replace '^mimalloc\.' -replace '\.patch$')" >> $env:GITHUB_ENV
+          } elseif ($LASTEXITCODE) {
+            throw 'make bump failed'
+          } elseif ($before -ne $after) {
+            "RESULT=bumped" >> $env:GITHUB_ENV; "TAG=$($after -replace '^mimalloc\.' -replace '\.patch$')" >> $env:GITHUB_ENV
+          } else {
+            "RESULT=current" >> $env:GITHUB_ENV
+          }
+
+      - name: Pull request
+        if: env.RESULT == 'bumped'
+        run: |
+          $branch = "bump/$env:TAG"
+          if (gh pr list --repo $env:GITHUB_REPOSITORY --head $branch --state open --json number --jq '.[].number') { "pull request for $branch exists"; exit 0 }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c $branch
+          git add -A patches
+          git commit -q -m "bump: git $env:TAG (mimalloc patch carried over)"
+          git push -f -q origin $branch
+          $body = @(
+            "``make bump`` carried patches/mimalloc.*.patch over to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) with a clean 3-way apply."
+            ''
+            'Merging this starts the release build for that git.'
+          ) -join "`n"
+          gh pr create --repo $env:GITHUB_REPOSITORY --base master --head $branch --title "Bump git to $env:TAG" --body $body
+
+      - name: Issue (the patch conflicts)
+        if: env.RESULT == 'conflict'
+        run: |
+          $title = "mimalloc patch conflicts on $env:TAG"
+          if (gh issue list --repo $env:GITHUB_REPOSITORY --state open --search "in:title `"$title`"" --json number --jq '.[].number') { "issue exists: $title"; exit 0 }
+          $body = @(
+            "``make bump`` could not carry patches/mimalloc.$env:OLD.patch to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) (3-way apply failed)."
+            ''
+            'Locally: ``make bump TAG=' + $env:TAG + '`` leaves the worktree /usr/src/git-bump with the conflicts and prints the steps.'
+            'Fallback if it can''t be fixed soon: release that tag without mimalloc (``MIMALLOC=``, slower ``status`` on big repos). Don''t hold back a security release for the patch.'
+          ) -join "`n"
+          gh issue create --repo $env:GITHUB_REPOSITORY --title $title --body $body

@@ -188,6 +188,16 @@ release tagged like the git it builds: `v2.56.1.windows.1`, a rebuild of the sam
 `v2.56.1.windows.1-2`, ... Git moves only with `make bump` and a commit. Pushes that only change
 the README, CLAUDE.md or bench data don't build. See `.github/workflows/release.yml`.
 
+After every release, `smoke.yml` installs it on a clean runner the way a user does
+(`get-release.ps1`, `install-setup.ps1`), runs `scripts/smoke.sh` in it and uninstalls it.
+`make smoke` runs the same checks on a local build.
+
+`bump.yml` looks for a new Git for Windows tag every day and opens a pull request when the
+mimalloc patch carries over, or an issue when it conflicts. When it conflicts, in this order:
+fix it by hand (`make bump TAG=<tag>` prints the steps); or release that tag without mimalloc
+(`MIMALLOC=`, slower `status` on big repos, but current). A security release is never held back
+for the patch.
+
 ## License
 
 The build scripts are MIT (LICENSE). A release bundles Git, the MSYS2 runtime and many other

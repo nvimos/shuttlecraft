@@ -7,6 +7,8 @@
 # Without <tag>, the newest v*.windows.* release tag (no -rc). The patch is applied 3-way in a
 # worktree at the new tag, written out as mimalloc.<new-tag>.patch, and the old one is removed.
 # On conflicts the worktree stays for fixing by hand; the script prints the steps.
+# Exit 0: bumped or already current (the patch file name says which); 20: conflicts, with a
+# last line `conflict <tag>` (.github/workflows/bump.yml reads it); anything else: an error.
 set -eu
 
 dir=$1 want=${2:-}
@@ -37,7 +39,8 @@ if ! git -C "$wt" apply -3 --index --whitespace=nowarn "$old"; then
 	  git -C $wt diff --cached --binary $tag > $new
 	  rm $old
 	EOF
-	exit 1
+	printf '%7s %s\n' conflict "$tag"
+	exit 20
 fi
 git -C "$wt" diff --cached --binary "$tag" > "$new"
 rm "$old"
