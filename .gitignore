@@ -9,3 +9,4 @@ portable.log
 # machine-specific settings and local benchmark reports
 /local.mk
 /bench/report-*.md
+/doc-wip/

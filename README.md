@@ -14,7 +14,7 @@ Shuttlecraft comes with defaults that use its tools: aliases, delta as git's pag
 | layer | Shuttlecraft's | yours, wins |
 |---|---|---|
 | git | `etc/shuttlecraft.gitconfig` (included from `etc/gitconfig`) | `~/.gitconfig`, `.git/config` |
-| bash | `etc/profile.d/shuttlecraft.sh` | `~/.bash_profile`, `~/.bashrc` (run after it) |
+| bash | `etc/profile.d/shuttlecraft-*.sh` | `~/.bash_profile`, `~/.bashrc` (run after it) |
 
 ```bash
 git config --show-origin --get core.pager   # which file a git setting comes from

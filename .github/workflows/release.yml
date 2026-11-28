@@ -14,7 +14,6 @@ on:
       - README.md
       - CLAUDE.md
       - bench/**
-      - doc-wip/**
       - packages.readme.md
 
 permissions:
