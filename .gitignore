@@ -1,0 +1,6 @@
+# Purrage
+fetch.log
+out/PortableGit-native-64-bit.7z.exe
+/out/PortableGit/
+/out/stage-git/ucrt64/
+portable.log
