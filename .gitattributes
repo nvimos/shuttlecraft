@@ -1,0 +1,4 @@
+# Keep LF everywhere, also on Windows checkouts with core.autocrlf=true (GitHub's Windows
+# runners): bash scripts and the Makefile break with CRLF, and the patch must stay byte-exact.
+* text=auto eol=lf
+*.patch -text
