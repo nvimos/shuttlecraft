@@ -52,7 +52,8 @@ jobs:
           $out = make bump TAG='${{ inputs.tag }}' 2>&1 | Tee-Object -Variable lines
           $lines | ForEach-Object { "$_" }
           $after = (Get-ChildItem patches/mimalloc.v*.patch -ErrorAction Ignore).Name
-          $conflict = ($lines | Select-String '^\s*conflict (\S+)' | Select-Object -Last 1).Matches.Groups[1].Value
+          $m = $lines | Select-String '^\s*conflict (\S+)' | Select-Object -Last 1
+          $conflict = if ($m) { $m.Matches[0].Groups[1].Value }
           if ($conflict) {
             "RESULT=conflict" >> $env:GITHUB_ENV; "TAG=$conflict" >> $env:GITHUB_ENV
             "OLD=$($before -replace '^mimalloc\.' -replace '\.patch$')" >> $env:GITHUB_ENV
