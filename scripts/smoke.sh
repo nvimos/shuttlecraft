@@ -78,7 +78,7 @@ links=$(stat -c %h /ucrt64/bin/git.exe)
 
 # No Perl (packages.perl.md).
 [[ ! -e /usr/bin/perl.exe && ! -e /usr/bin/ack && ! -e /usr/bin/vendor_perl/ack && ! -d /usr/lib/perl5 && ! -d /usr/share/perl5 ]] && pass 'no Perl' || fail 'Perl is shipped'
-if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc|tig|git-crypt|ack|mosh)' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
+if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc|tig|git-crypt|ack|mosh) ' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
 
 # Only our git: no git.exe in the tree may be the SDK's (scripts/replace-stock-git.ps1).
 ours=$(sha256sum < /ucrt64/bin/git.exe)
