@@ -128,7 +128,8 @@ flags: ## write OPTFLAGS into the SDK's makepkg drop-ins and usr/src/git/config.
 	@Set-Content -Path '$(SRC)/git/config.mak' -Value $(config-mak)
 	@Write-Output 'wrote $(SDK)/etc/makepkg.conf.d/native.conf' 'wrote $(SDK)/etc/makepkg_mingw.conf.d/native.conf' 'wrote $(SRC)/git/config.mak'
 
-git: ## build git.exe in usr/src/git (UCRT64, config.mak; the mimalloc patch unless MIMALLOC is empty)
+git: ## build git.exe in usr/src/git (UCRT64, config.mak; the safe.directory patch, and mimalloc unless MIMALLOC is empty)
+	$(call ucrt,cd /usr/src/git && { p=$$(cygpath -u $(CURDIR))/patches/safe-directory-unc.patch; git apply --reverse --check $$p 2>/dev/null || git apply --index $$p; })
 	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(MIMALLOC_PATCH)); }))
 	$(call ucrt,make -C /usr/src/git -j$$(nproc))
 
@@ -168,6 +169,7 @@ defaults: ## copy etc/ (git defaults, bash profile, completions) to out/Shuttlec
 	@Get-ChildItem -Recurse -File '$(CURDIR)/etc' | ForEach-Object { $$rel = [IO.Path]::GetRelativePath('$(CURDIR)/etc', $$_.FullName); $$to = Join-Path '$(SHUTTLE)/etc' $$rel; New-Item -ItemType Directory -Force (Split-Path $$to) | Out-Null; Copy-Item -Force $$_.FullName $$to; Write-Output ('copied etc/' + ($$rel -replace '\\', '/')) }
 	@& '$(SHUTTLE)/cmd/git.exe' config -f '$(SHUTTLE)/etc/gitconfig' include.path shuttlecraft.gitconfig; Write-Output '   set include.path=shuttlecraft.gitconfig'
 	@New-Item -ItemType Directory -Force '$(SHUTTLE)/etc/shuttlecraft' | Out-Null; & '$(SHUTTLE)/ucrt64/bin/zoxide.exe' init bash --cmd cd | Set-Content -NoNewline:$$false '$(SHUTTLE)/etc/shuttlecraft/zoxide.bash'; Write-Output 'wrote etc/shuttlecraft/zoxide.bash'
+	@& '$(CURDIR)/scripts/overrides.ps1' '$(SHUTTLE)'
 
 # The Shuttlecraft `smoke` tests (an installed one too: SMOKE_DIR=C:/Tools/Shuttlecraft), and
 # the git version it must report (the tag without its v; empty = not checked).

@@ -1,0 +1,3 @@
+# SHA-256 of the file each override replaces, as last reviewed; then its path in Shuttlecraft.
+# The override is the file at the same path under overrides/.
+e14a655b778db71b89f6b6b65af39c61994b53654325e84a10753957452f17bb  etc/profile.d/git-prompt.sh

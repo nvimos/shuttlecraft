@@ -1,0 +1,60 @@
+diff --git a/help.c b/help.c
+index 46241492ce..88a8eec2d8 100644
+--- a/help.c
++++ b/help.c
+@@ -782,7 +782,8 @@ void get_version_info(struct strbuf *buf, int show_build_options)
+ 	 *
+ 	 * Always show the version, even if other options are given.
+ 	 */
+-	strbuf_addf(buf, "git version %s\n", git_version_string);
++	/* ".uncskip": the safe.directory patch, read by Shuttlecraft's prompt */
++	strbuf_addf(buf, "git version %s.uncskip\n", git_version_string);
+ 
+ 	if (show_build_options) {
+ 		strbuf_addf(buf, "cpu: %s\n", GIT_HOST_CPU);
+diff --git a/setup.c b/setup.c
+index a8ac9495b3..c69687b4a1 100644
+--- a/setup.c
++++ b/setup.c
+@@ -1399,6 +1399,31 @@ struct safe_directory_data {
+ 	int is_safe;
+ };
+ 
++/*
++ * A network entry (//host/...) can only name a repository on that host.
++ * Resolving it for any other repository waits for the network and cannot
++ * match; an unreachable host costs about 20 seconds per git command.
++ */
++static int is_unc_on_other_host(const char *entry, const char *path)
++{
++#ifdef GIT_WINDOWS_NATIVE
++	size_t i;
++
++	/* leave the //?/ and //./ device prefixes to real_pathdup() */
++	if (!is_dir_sep(entry[0]) || !is_dir_sep(entry[1]) ||
++	    entry[2] == '?' || entry[2] == '.')
++		return 0;
++	if (!is_dir_sep(path[0]) || !is_dir_sep(path[1]))
++		return 1;
++	for (i = 2; entry[i] && !is_dir_sep(entry[i]); i++)
++		if (tolower(entry[i]) != tolower(path[i]))
++			return 1;
++	return path[i] && !is_dir_sep(path[i]);
++#else
++	return 0;
++#endif
++}
++
+ static int safe_directory_cb(const char *key, const char *value,
+ 			     const struct config_context *ctx UNUSED, void *d)
+ {
+@@ -1439,6 +1464,9 @@ static int safe_directory_cb(const char *key, const char *value,
+ 			 * worthy event when there is no such path on this
+ 			 * machine---the entry may be useful elsewhere.
+ 			 */
++			if (is_unc_on_other_host(allowed, data->path))
++				goto next;
++
+ 			normalized = real_pathdup(allowed, 0);
+ 			if (!normalized)
+ 				goto next;

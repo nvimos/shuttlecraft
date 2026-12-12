@@ -37,6 +37,15 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   `packages.go-cargo.md` (not in pacman) with the SDK's go and rust (`make go-cargo-deps`)
   and copies only the `.exe` files into `ucrt64/bin`; versions in `etc/go-cargo-versions.txt`.
   The toolchains stay in the SDK; caches and build output stay in `out/go-cargo`.
+- `overrides/` holds files that replace upstream ones (copied by `defaults` through
+  `scripts/overrides.ps1`). `overrides.sha256` records each replaced file's hash; a changed one is
+  still replaced, with a warning in the build: merge upstream's change and record the new hash.
+  `etc/profile.d/git-prompt.sh` turns the prompt's git part off (`slow git`, for that shell)
+  after `SHUTTLECRAFT_GIT_TIMEOUT` (2) seconds; with unpatched git it also cuts each call off.
+- `patches/safe-directory-unc.patch` (applied by `make git`, carried by `make bump`): git skips
+  `safe.directory` entries on another host than the repo instead of waiting ~20 s for them. It
+  appends `.uncskip` to `git --version`, which the prompt reads. Upstream report: see
+  `openspec/changes/upstream-safe-directory-unc`.
 - Tool lists: `packages.md` (pacman names), `packages.go-cargo.md`; every tool's
   explanation goes into `packages.readme.md`.
 
