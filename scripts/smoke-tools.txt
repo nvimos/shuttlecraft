@@ -97,3 +97,4 @@ duf --version
 doggo --version
 lazydocker --version
 direnv version
+cargo-binstall -V

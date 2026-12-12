@@ -291,6 +291,9 @@ source, and only the programs are copied into the PortableGit.
   shows requests per second and the latency histogram.
 - `websocat` (list): `netcat` for WebSockets: connect, listen, bridge to TCP:
   `websocat wss://echo.example.com`.
+- `cargo-binstall` (list): installs cargo tools from their published builds instead of compiling
+  them: `cargo-binstall ripgrep`. Without a Rust toolchain only tools with a published build work,
+  and they land in `~/.cargo/bin`, outside Shuttlecraft.
 - `navi`: interactive cheat sheets: pick a command from a searchable list and fill in its
   arguments. Overlaps with `tealdeer`.
 - `mcfly`: neural-network-ranked Ctrl-R history search. Overlaps with `atuin`, which is in pacman.

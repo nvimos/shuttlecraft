@@ -38,4 +38,5 @@ programs into the PortableGit. Explanations are in `packages.readme.md`.
   htmlq
   oha
   websocat
+  cargo-binstall
 ```
