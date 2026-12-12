@@ -3,7 +3,7 @@
 ## 1. Default
 
 - [x] 1.1 `etc/shuttlecraft.gitconfig`: `[core] longpaths = true`, with a comment
-- [ ] 1.2 Check: clone a repo with a 300-character path into a temp dir (not run yet)
+- [x] 1.2 Check: clone a repo with a 300-character path into a temp dir (314 characters, installed Shuttlecraft git 2.56.1: missing with `core.longpaths=false`, checked out with `true`)
 
 ## 2. README "Windows notes"
 
