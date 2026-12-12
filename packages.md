@@ -27,6 +27,7 @@ packages.readme.md, "Not included".
 ```
   ripgrep
   ripgrep-all
+  ack
   fzf
   jaq
   bat
@@ -84,6 +85,7 @@ packages.readme.md, "Not included".
   tmux
   psmux
   tmate
+  mosh
   zoxide
   atuin
   rlwrap

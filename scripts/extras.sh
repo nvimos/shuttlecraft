@@ -89,8 +89,7 @@ want=$(comm -23 <(echo "$tree") <(echo "$have"))
 # GNU parallel must not come back as a dependency. Tcl/Tk are only for windows (sqlite's analyzer
 # and Python's tkinter pull them in, both pruned by prune.ps1): leave them out.
 if grep -qE '^(mingw-w64-ucrt-x86_64-)?parallel$' <<< "$want"; then echo 'failed parallel is in the dependency closure' >&2; exit 1; fi
-# No Perl either (packages.perl.md): groff and man-db list it, but render without it.
-want=$(grep -vE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|perl(-.*)?)$' <<< "$want" || true)
+want=$(grep -vE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk)$' <<< "$want" || true)
 
 for f in $(archive $want); do
 	n=$(extract "$f" .)

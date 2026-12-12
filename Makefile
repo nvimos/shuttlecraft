@@ -37,8 +37,6 @@ NO_RUST ?= YesPlease
 NO_GETTEXT ?= YesPlease
 # No GUI: no git gui or gitk, no Tcl/Tk (scripts/prune.ps1 removes what the PortableGit brings).
 NO_TCLTK ?= YesPlease
-# No Perl: git's Perl commands (send-email, svn, cvs*) are left out; see packages.perl.md.
-NO_PERL ?= YesPlease
 # Packages added to Shuttlecraft on top of what release.sh puts in (with their dependencies),
 # plus the man pages release.sh strips. See scripts/extras.sh. util-linux: release.sh takes only
 # part of it, and man needs its col.
@@ -81,7 +79,7 @@ unexport GIT_EDITOR
 ucrt = $$env:MSYSTEM = 'UCRT64'; & '$(BASH)' --noprofile --norc -c 'source /etc/profile && $(1)'
 msys = $$env:MSYSTEM = 'MSYS';   & '$(BASH)' --noprofile --norc -c 'source /etc/profile && $(1)'
 # git's config.mak, for usr/src/git and the experiment worktrees.
-config-mak = 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)', 'NO_TCLTK = $(NO_TCLTK)', 'NO_PERL = $(NO_PERL)'
+config-mak = 'CFLAGS = $(OPTFLAGS)', 'DEVELOPER =', 'SKIP_DASHED_BUILT_INS = YesPlease', 'NO_RUST = $(NO_RUST)', 'NO_GETTEXT = $(NO_GETTEXT)', 'NO_TCLTK = $(NO_TCLTK)'
 # $(call overlay,file,dir): copy a built file into Shuttlecraft if it was built.
 overlay = if (Test-Path '$(1)') { Copy-Item -Force '$(1)' '$(2)'; Write-Output 'copied $(notdir $(1))' }
 define nl

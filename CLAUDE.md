@@ -90,10 +90,8 @@ ship it): save the file, `pacman -Su --overwrite /etc/inputrc` in an MSYS shell,
   SDK's makepkg drop-ins (`etc/makepkg*.conf.d/native.conf`).
 - No GUI: `NO_TCLTK = YesPlease` for git, and `scripts/prune.ps1` (end of `make shuttlecraft`)
   removes what the PortableGit and the packages still bring (Tcl/Tk, git gui, gitk, GCM, mintty,
-  `git-bash.exe`) and sets `credential.helper=wincred`. `extras.sh` leaves tcl/tk and perl out
+  `git-bash.exe`) and sets `credential.helper=wincred`. Perl stays. `extras.sh` leaves tcl/tk out
   of the dependency closure and fails if GNU parallel is in it.
-- No Perl: `NO_PERL = YesPlease`, and `prune.ps1` removes perl, its libraries, scripts with a perl
-  shebang and their `package-versions.txt` lines. What that costs: `packages.perl.md`.
 - `NO_GETTEXT = YesPlease`: English only, no translations, no `libintl-8.dll` at start-up. The user
   only uses English. Not yet in the measured native build: rebuild with `make flags git portable`.
 - `NO_RUST = YesPlease`: git's Rust parts (varint, hash, csum_file, loose, optional sha1dc) are
