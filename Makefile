@@ -15,6 +15,8 @@ SHELL       := pwsh.exe
 SDK     ?= $(abspath $(CURDIR)/..)/git-sdk-64
 SDK_URL ?= https://github.com/git-for-windows/git-sdk-64
 OUT     ?= $(CURDIR)/out
+# Go and Rust sources, module and build caches (extras-go-cargo); kept by `make clean` when outside OUT.
+cache   ?= $(OUT)/go-cargo
 # Flags for everything built here. -march=native ties the binaries to this CPU.
 # Release builds (CI) set CPU=x86-64-v3 (AVX2, Haswell 2013 and newer), so they run on other PCs.
 CPU      ?= native
@@ -162,8 +164,8 @@ shuttlecraft: stage ## build Shuttlecraft in out/Shuttlecraft: build-extra's Por
 extras: ## add the tools in PACKAGES_MD and EXTRA_PKGS (bc, man) and the man pages to out/Shuttlecraft (run by shuttlecraft)
 	$(call msys,bash $$(cygpath -u $(CURDIR))/scripts/extras.sh $$(cygpath -u $(SHUTTLE)) --list $$(cygpath -u $(PACKAGES_MD)) $(EXTRA_PKGS))
 
-extras-go-cargo: ## build the tools in GO_CARGO_MD and copy only their .exe files to out/Shuttlecraft (caches in out/go-cargo; run by shuttlecraft)
-	$(call ucrt,bash $$(cygpath -u $(CURDIR))/scripts/extras-go-cargo.sh $$(cygpath -u $(SHUTTLE)) $$(cygpath -u $(GO_CARGO_MD)) $$(cygpath -u $(OUT))/go-cargo)
+extras-go-cargo: ## build the tools in GO_CARGO_MD and copy only their .exe files to out/Shuttlecraft (caches in cache=, default out/go-cargo; run by shuttlecraft)
+	$(call ucrt,bash $$(cygpath -u $(CURDIR))/scripts/extras-go-cargo.sh $$(cygpath -u $(SHUTTLE)) $$(cygpath -u $(GO_CARGO_MD)) $$(cygpath -u $(cache)))
 
 defaults: ## copy etc/ (git defaults, bash profile, completions) to out/Shuttlecraft/etc and include shuttlecraft.gitconfig from the system gitconfig (run by shuttlecraft)
 	@Get-ChildItem -Recurse -File '$(CURDIR)/etc' | ForEach-Object { $$rel = [IO.Path]::GetRelativePath('$(CURDIR)/etc', $$_.FullName); $$to = Join-Path '$(SHUTTLE)/etc' $$rel; New-Item -ItemType Directory -Force (Split-Path $$to) | Out-Null; Copy-Item -Force $$_.FullName $$to; Write-Output ('copied etc/' + ($$rel -replace '\\', '/')) }
