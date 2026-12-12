@@ -72,11 +72,12 @@ unalias cat                                 # drop one alias, in ~/.bashrc
 - **Git defaults that use the tools.** delta as the pager (diff, log, show, blame, `add -p`),
   difftastic for `git difftool`, zdiff3 conflicts, histogram diffs, `fetch.prune`,
   `push.autoSetupRemote`, rerere.
-- **Man pages.** `man ls`, `git <cmd> --help` in the terminal. No section 3, Tcl/Tk or
+- **Man pages.** `man ls`, `git <cmd> --help` in the terminal. No section 3 or
   translations.
 
-Built on the official Git for Windows SDK and its PortableGit layout: `git-bash.exe`,
-`cmd\git.exe` and Git Credential Manager work as usual.
+Built on the official Git for Windows SDK and its PortableGit layout: `bin\bash.exe` and
+`cmd\git.exe` work as usual. No GUI (`git gui`, `gitk`, mintty, Git Credential Manager): see
+"Not included" in packages.readme.md.
 
 ## Install a release
 

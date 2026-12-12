@@ -29,11 +29,10 @@ about are here.
 - `tig`: text-mode git browser. Scroll the log, open a commit's diff, stage hunks
   (`tig status`). Lighter than `lazygit`, which is a full UI for doing things (rebase, branches,
   push).
-- `tokei`, `scc`, `cloc`: count lines of code per language (code, comments, blanks). One is
+- `tokei`, `scc`: count lines of code per language (code, comments, blanks). One is
   enough.
   - `tokei` (Rust): fast, clean output.
   - `scc` (Go): as fast, also estimates complexity and COCOMO cost.
-  - `cloc` (Perl): the old classic, slow, knows the most languages, can diff two versions.
 - `hyperfine`: times commands properly. Warm-up runs, many repeats, mean ± spread, min/max and
   how much faster one command is: `hyperfine 'git status' './out/PortableGit/cmd/git status'`.
   Exports CSV and Markdown; could replace the hand-rolled timing loops in the bench targets.
@@ -344,3 +343,14 @@ source, and only the programs are copied into the PortableGit.
   `uv tool install httpie`.
 - `visidata`: spreadsheet-like terminal viewer for CSV, JSON, Excel and SQLite: sort, filter,
   pivot, plot. Python: `uv tool install visidata`.
+
+## Not included
+
+- No GUI: `git gui`, `gitk`, gitweb, Tcl/Tk, `git-bash.exe` with mintty (use Windows Terminal),
+  Git Credential Manager and the askpass dialogs. git asks for passwords in the terminal and
+  stores them with `wincred`; for GitHub, `gh auth setup-git` also works.
+- `parallel` (and moreutils' `parallel`): not wanted. `xargs -P` covers it.
+- `expect`: needs Tcl, and nothing in this repo uses it.
+- `cloc`: pulls `perl-parallel-forkmanager`; `tokei` and `scc` do the job.
+- Perl stays: `ack`, `tig`, `git-crypt`, `fish` and `mosh` are used from the terminal, and
+  `NO_PERL` would cost `git send-email` and `git svn`.
