@@ -16,9 +16,9 @@
 
 - [x] 3.1 Git for Windows: `HKLM:\SOFTWARE\GitForWindows` / a `\Git\cmd` machine PATH entry; warn with the winget line
 - [x] 3.2 AVX2: P/Invoke `IsProcessorFeaturePresent(40)`; warn when false (not seen on a CPU without AVX2)
-- [ ] 3.3 Reuse the AVX2 check in `get-release.ps1` (with verify-release-integrity)
+- [x] 3.3 Reuse the AVX2 check in `get-release.ps1` (already there, step 1 of the script; `-Force` overrides)
 
 ## 4. Verify and document
 
-- [ ] 4.1 Run install, then `-Uninstall`; user PATH and Fragments match the state before (done by smoke.yml on a clean runner, not on this machine)
+- [ ] 4.1 Run install, then `-Uninstall`; user PATH and Fragments match the state before (not run here: it changes the user PATH; only `-WhatIf` was run. smoke.yml does the round trip on a clean runner after a release)
 - [x] 4.2 README: Uninstall section (`install-setup.ps1 -Uninstall`, then delete the folder)
