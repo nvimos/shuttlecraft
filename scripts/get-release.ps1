@@ -10,7 +10,8 @@ Download a Shuttlecraft release, check it, and unpack it.
    the file); stops when it fails. Releases from before attestations: -SkipAttestation.
 5. Unpacks with 7-Zip into <Dest>, which gives <Dest>\Shuttlecraft. Over an existing one is an
    update: close every Git Bash first.
-Then run <Dest>\Shuttlecraft\install-setup.ps1. -WhatIf downloads and checks, unpacks nothing.
+6. Hardlinks the duplicate programs (link-duplicates.ps1), ~700 MB less on NTFS/ReFS.
+Then run <Dest>\Shuttlecraft\install-setup.ps1, or pass -Setup to have it run. -WhatIf downloads and checks, unpacks nothing.
 
 .EXAMPLE
 ./get-release.ps1 -Dest C:\Tools
@@ -22,6 +23,7 @@ param(
     [string]$Dest = 'C:\Tools',
     [string]$Repo = 'nvimos/shuttlecraft',
     [switch]$SkipAttestation,
+    [switch]$Setup,
     [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
@@ -69,6 +71,9 @@ if ($PSCmdlet.ShouldProcess($Dest, "unpack $($asset.name)")) {
     & $7z x -y -bso0 -bsp0 "-o$Dest" $file
     if ($LASTEXITCODE) { throw "7-Zip failed on $file" }
     'unpacked {0}' -f (Join-Path $Dest 'Shuttlecraft')
-    'next: pwsh {0}' -f (Join-Path $Dest 'Shuttlecraft\install-setup.ps1')
+    $root = Join-Path $Dest 'Shuttlecraft'
+    # Releases from before the linking step don't carry the script.
+    if (Test-Path -LiteralPath "$root\link-duplicates.ps1") { & "$root\link-duplicates.ps1" $root }
+    if ($Setup) { & "$root\install-setup.ps1" -Dest $root } else { 'next: pwsh {0}' -f "$root\install-setup.ps1" }
 }
 Remove-Item -Recurse -Force $tmp -WhatIf:$false

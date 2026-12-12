@@ -32,6 +32,10 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   also excludes `DEST` and its shells and git from Defender; `-Uninstall` removes exactly those,
   no state file (all entries are inside `DEST`). Workspace exclusions stay in the setup repo. The winget Git (`C:\Program Files\Git`)
   stays the `official` baseline until it is uninstalled.
+- `scripts/link-duplicates.ps1` hardlinks byte-identical `.exe`/`.dll` files (~700 MB; mostly the
+  MSYS git under 150 names, which is not our native git). `shuttlecraft`, `install` and
+  `get-release.ps1` run it. **robocopy and `cp` write through hardlinks**: run it with `-Unlink`
+  before writing over files in a linked folder.
 - `extras` (`extras.sh`) adds `EXTRA_PKGS` with their dependencies from the package archives,
   restores the man pages release.sh strips, and sets `help.format=man`.
 - `extras-go-cargo` (`extras-go-cargo.sh`, also run by `portable`) builds the tools in

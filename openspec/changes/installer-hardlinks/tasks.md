@@ -2,47 +2,35 @@
 
 ## 1. Measure what is really duplicated
 
-- [ ] 1.1 List every file in `out\Shuttlecraft` that has an identical twin by size and hash; the
-      146 `usr\lib\git-core\git-*.exe` at 4,078,341 bytes are known, find the rest
-      (`ast-grep.exe`/`sg.exe` was 56 MB each)
-- [ ] 1.2 Confirm that 7z flattens the hardlinks and that a fresh unpack of
-      `Shuttlecraft-v2.56.1.windows.1.7z` has 146 separate copies on disk
-- [ ] 1.3 Record the current numbers: 2,981 MB unpacked, 535 MB packed, `usr\lib\git-core` 595 MB
+- [x] 1.1 Duplicates by size and hash: 715-720 MB, of it 580 MB the MSYS git under 150 names
+- [x] 1.2 An installed release holds separate copies (the MSYS `git-add.exe` had one name)
+- [x] 1.3 Installed 2026-11-28 build: 2,981 MB, 33,180 files
 
 ## 2. The link step
 
-- [ ] 2.1 `scripts/link-git-core.ps1`: `CreateHardLinkW` via `Add-Type`, for each
-      `usr\lib\git-core\git-*.exe` and `git.exe`, target `ucrt64\bin\git.exe`; remove the copy
-      first, keep it if the link fails, print `linked N, copied M, saved X MB`
-- [ ] 2.2 Decide the target binary write-up: link to our `ucrt64\bin\git.exe` (5.1 MB, mimalloc)
-      or produce the builtins from our own build first (see open questions)
-- [ ] 2.3 Run it after `make shuttlecraft`, after `make install` (robocopy drops hardlinks), and in
-      `get-release.ps1` after unpacking
-- [ ] 2.4 `Makefile`: `package` reports the smaller archive; `install` runs the step after
-      robocopy
-- [ ] 2.5 Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
-      `git merge -s recursive` on a real merge; `fsutil hardlink list` shows the links
+- [x] 2.1 `scripts/link-duplicates.ps1` (link, `-Unlink`)
+- [x] 2.2 Target: identical files only (see Decisions)
+- [x] 2.3 Run by `make shuttlecraft`, `make install` and `get-release.ps1`
+- [x] 2.4 `package` ships the script; the archive itself is unchanged
+- [x] 2.5 Tested on a copy of the installed tree: versions unchanged, native git merges, second run
+      links nothing, `-Unlink` and relink
 
 ## 3. Filesystem checks
 
-- [ ] 3.1 ReFS (the D: Dev Drive) — `CreateHardLinkW` works (not run yet)
-- [ ] 3.2 NTFS (C:) — works (not run yet)
-- [ ] 3.3 exFAT (H:) — fails, and the script falls back to copies with a warning (not run yet)
+- [ ] 3.1 ReFS: not run, the D: Dev Drive was not mounted
+- [x] 3.2 NTFS (C:) works
+- [x] 3.3 exFAT (H:) keeps the copies and warns
 
 ## 4. The installer
 
-- [ ] 4.1 Read `usr/src/build-extra/installer/install.iss` (`HardlinkOrCopyGit`,
-      `MaybeHardlinkDLLFiles`, the uninstall keys) and write down what a Shuttlecraft equivalent
-      needs
-- [ ] 4.2 Compare the three options with a one-page table: Inno Setup, 7z SFX + PowerShell,
-      `tar.zst` with native hardlinks
-- [ ] 4.3 Decide, then build one: download to working shell in one step, links in place,
-      `install-setup` behaviour offered at the end
-- [ ] 4.4 Decide signing: unsigned with a SmartScreen note, or a certificate
+- [x] 4.2 Options compared, 4.3 script chosen, 4.4 no signing needed (see Decisions)
 
-## 5. Archive format experiment
+## 5. Follow-up tests (not run)
 
-- [ ] 5.1 Pack the same tree with `tar.zst` (bsdtar) and compare sizes with the 7z
-- [ ] 5.2 Check that bsdtar/7z recreate the hardlinks on extract on NTFS and ReFS
-- [ ] 5.3 If it works, switch `package` and `get-release.ps1` (and the release notes' unpack
-      instructions)
+- [ ] 5.1 `make shuttlecraft`, then `make smoke` on the linked tree (needs D:)
+- [ ] 5.2 `make install` twice over the same folder, then `make smoke SMOKE_DIR=<DEST>` (changes an
+      installed folder)
+- [ ] 5.3 `get-release.ps1 -Setup` against a published release that carries the script (changes the
+      user PATH)
+- [ ] 5.4 `git merge` with the MSYS `usr\lib\git-core\git.exe` ends in "fatal: stash failed" with
+      and without links, on a `git init` repo with `init.templateDir=`: find out why
