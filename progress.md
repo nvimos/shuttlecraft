@@ -14,6 +14,8 @@ Ids are given here only, and never reused.
 | D3 | 2026-12-13 | "No Perl" includes git's own Perl scripts (`git svn`, `git send-email`, `git cvsserver`); it has its own branch, `no-perl` | owner |
 | D4 | 2026-12-13 | Drop `oha` until it is easier to integrate (branch `PR-drop-oha`) | owner |
 | D5 | 2026-12-13 | New git versions: `bump.yml` only pushes a `bump/<tag>` branch, with the default token; it is merged by hand | owner |
+| D6 | 2026-12-13 | `fish` stays; it does not hurt | owner |
+| D7 | 2026-12-13 | Only our git ships: every stock `git.exe` is replaced (proposal commit of 2026-11-29) | owner |
 
 ## Questions for the owner
 
@@ -38,6 +40,13 @@ jemalloc on Unix only. Read from the published crates, no build tried.
 | date | check | result |
 |---|---|---|
 | 2026-11-28 | `smoke.yml` on `v2.56.1.windows.1-2` (run 46202039003) | failed `mlr` and `git status --help`; both changed on `master` since, not yet proven on a release |
+| 2026-12-13 | release runs for `dd12491`, `f615f24` | failed: `make git` quoting, then `release.sh` without `pwsh.exe`; both fixed, nothing published |
+| 2026-12-13 | git replacement on a copy of an install | every `git.exe` is ours, commit works; no full build yet |
+
+## Next
+
+1. `no-perl`: finish its build, merge `master` into it, drop `tig` and `git-crypt`.
+2. Build and smoke `master` locally; push only if it passes (the push publishes a release).
 
 ## Delegation log
 

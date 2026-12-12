@@ -21,7 +21,7 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 ## Workflow
 
 `make fetch` -> `make flags git` -> `make shuttlecraft` (runs `stage`, `release.sh`, overlays,
-`extras`, post-install) -> `make bench` / `bench-git` / `bench-status` -> `make install D=...`
+`extras`, `prune.ps1`, post-install, the git replacement, linking) -> `make smoke` -> `make bench` / `bench-git` / `bench-status` -> `make install D=...`
 -> `make install-setup`. `make shell` opens an SDK shell.
 
 - **Shuttlecraft** is the name of this distribution (the user's choice; not "PortableGit"):
@@ -36,8 +36,8 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 - Only our git ships: `scripts/replace-stock-git.ps1` (end of `make shuttlecraft`, before linking)
   overwrites the MSYS git that `release.sh` puts in `usr/bin` and `usr/lib/git-core` with ours and
   its DLLs; `smoke.sh` fails if a `git.exe` differs from `ucrt64/bin/git.exe`.
-- `scripts/link-duplicates.ps1` hardlinks byte-identical `.exe`/`.dll` files (~700 MB; mostly the
-  MSYS git under 150 names, which is not our native git). `shuttlecraft`, `install` and
+- `scripts/link-duplicates.ps1` hardlinks byte-identical `.exe`/`.dll` files (mostly our git under
+  its ~150 names). `shuttlecraft`, `install` and
   `get-release.ps1` run it. **robocopy and `cp` write through hardlinks**: run it with `-Unlink`
   before writing over files in a linked folder.
 - `extras` (`extras.sh`) adds `EXTRA_PKGS` with their dependencies from the package archives,
@@ -82,6 +82,20 @@ package updates changed tracked files. Not while a build is running. Run it twic
 upgrades the core and stops). If it fails on `/etc/inputrc` (`libreadline` and `git-extra` both
 ship it): save the file, `pacman -Su --overwrite /etc/inputrc` in an MSYS shell, copy it back.
 
+**The `no-perl` branch** (worktree `.claude/worktrees/no-perl`, own `local.mk` with
+`OUT = D:/ws/no-perl-out`) builds without Perl (`NO_PERL`, `packages.perl.md`); `master` still ships
+it. Its `branch-build.yml` builds and smoke-tests on GitHub and publishes nothing. Merge `master`
+into it when no build is running there.
+
+**Test the prompt and shell changes in Shuttlecraft's own bash**
+(`pwsh -NoProfile -Command "& C:\Tools\Shuttlecraft\bin\bash.exe --login -i <script>"`): an agent's
+Bash tool may be Git for Windows. A git stall is reproducible with `GIT_CONFIG_GLOBAL` pointing at a
+temp config with `safe.directory = //<unused address>/x`; use a new address each time, Windows caches
+the failure. `timeout` needs `--foreground`, or Ctrl-C does not reach git.
+
+**The owner's proposals may be newer in another clone.** Before building from `openspec/`, check
+`D:/ws/git-rebuild` for unpushed commits (on 2026-12-13 two changes were built from old proposals).
+
 **GitHub Actions** (`.github/workflows/`): `release.yml` builds and publishes on every push to
 `master` (docs and bench data excepted), `smoke.yml` tests each release, `bump.yml` runs
 `make bump`. A new patch or build step has to reach all of: the Makefile, `scripts/bump.sh`,
@@ -93,7 +107,8 @@ ship it): save the file, `pacman -Su --overwrite /etc/inputrc` in an MSYS shell,
   SDK's makepkg drop-ins (`etc/makepkg*.conf.d/native.conf`).
 - No GUI: `NO_TCLTK = YesPlease` for git, and `scripts/prune.ps1` (end of `make shuttlecraft`)
   removes what the PortableGit and the packages still bring (Tcl/Tk, git gui, gitk, GCM, mintty,
-  `git-bash.exe`) and sets `credential.helper=wincred`. Perl stays. `extras.sh` leaves tcl/tk out
+  `git-bash.exe`) and sets `credential.helper=wincred`. Perl stays on `master` (see the `no-perl`
+  branch); `fish` stays on both. `extras.sh` leaves tcl/tk out
   of the dependency closure and fails if GNU parallel is in it.
 - `NO_GETTEXT = YesPlease`: English only, no translations, no `libintl-8.dll` at start-up. The user
   only uses English. Not yet in the measured native build: rebuild with `make flags git portable`.
@@ -236,7 +251,11 @@ reads `progress.md` (decisions, open questions) and `agent-swarm.md` (lanes) fir
 
 ## Pitfalls hit
 
-- Recipes: no double quotes (they are mangled on the way to pwsh); single quotes only.
+- Recipes: single quotes for pwsh. A `$(call ucrt,...)` / `$(call msys,...)` argument is already
+  single-quoted: no `'` in it, double quotes are fine, and no comma or unbalanced `)` (a `case`
+  pattern's `)` ended the call early and failed the release). `make -n` does not catch that: run it.
+- build-extra is cloned fresh and moves: since 2026-12-03 `release.sh` calls `pwsh.exe`, so the
+  recipe appends `$PSHOME` to the SDK shell's PATH (quoted, it has a space).
 - `GIT_EDITOR` in the environment breaks release.sh (`unexport GIT_EDITOR`).
 - The SDK shell must not inherit the Windows PATH (`MSYS2_PATH_TYPE=minimal`), or rustup and the
   installed Git leak in. Post-install runs with a PATH of only the portable and System32.
