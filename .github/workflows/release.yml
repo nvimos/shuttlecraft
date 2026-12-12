@@ -26,6 +26,7 @@ on:
     paths-ignore:
       - README.md
       - CLAUDE.md
+      - openspec/**
       - bench/**
       - packages.readme.md
 
@@ -125,7 +126,7 @@ jobs:
           $notes = @(
             "Shuttlecraft $env:VERSION`: a Git for Windows distribution with a faster git and extra tools."
             ''
-            "- $git (no gettext, mimalloc), built for $env:CPU (AVX2, Haswell 2013 and newer)"
+            "- $git (no gettext, mimalloc, skips unreachable safe.directory hosts), built for $env:CPU (AVX2, Haswell 2013 and newer)"
             "- Built from commit $env:GITHUB_SHA"
             '- Extra tools: packages.md and packages.go-cargo.md; exact versions in etc/package-versions.txt and etc/go-cargo-versions.txt'
             '- Install: unpack, then run install-setup.ps1 from the unpacked folder (see README)'

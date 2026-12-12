@@ -1,8 +1,8 @@
 # Watch for new Git for Windows release tags. Daily (and by hand), run `make bump` on a Windows
 # runner:
-# - a newer tag and the mimalloc patch carries over: push branch bump/<tag> and open a pull
+# - a newer tag and both patches carry over: push branch bump/<tag> and open a pull
 #   request; merging it starts the release build for that git
-# - the patch conflicts on the newer tag: open an issue (once per tag) with the steps
+# - a patch conflicts on the newer tag: open an issue (once per tag) with the steps
 # - already current: nothing
 name: bump
 
@@ -74,22 +74,22 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c $branch
           git add -A patches
-          git commit -q -m "bump: git $env:TAG (mimalloc patch carried over)"
+          git commit -q -m "bump: git $env:TAG (patches carried over)"
           git push -f -q origin $branch
           $body = @(
-            "``make bump`` carried patches/mimalloc.*.patch over to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) with a clean 3-way apply."
+            "``make bump`` carried patches/mimalloc.*.patch and patches/safe-directory-unc.patch over to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) with a clean 3-way apply."
             ''
             'Merging this starts the release build for that git.'
           ) -join "`n"
           gh pr create --repo $env:GITHUB_REPOSITORY --base master --head $branch --title "Bump git to $env:TAG" --body $body
 
-      - name: Issue (the patch conflicts)
+      - name: Issue (a patch conflicts)
         if: env.RESULT == 'conflict'
         run: |
-          $title = "mimalloc patch conflicts on $env:TAG"
+          $title = "a git patch conflicts on $env:TAG"
           if (gh issue list --repo $env:GITHUB_REPOSITORY --state open --search "in:title `"$title`"" --json number --jq '.[].number') { "issue exists: $title"; exit 0 }
           $body = @(
-            "``make bump`` could not carry patches/mimalloc.$env:OLD.patch to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) (3-way apply failed)."
+            "``make bump`` could not carry patches/mimalloc.$env:OLD.patch or patches/safe-directory-unc.patch to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) (3-way apply failed)."
             ''
             'Locally: ``make bump TAG=' + $env:TAG + '`` leaves the worktree /usr/src/git-bump with the conflicts and prints the steps.'
             'Fallback if it can''t be fixed soon: release that tag without mimalloc (``MIMALLOC=``, slower ``status`` on big repos). Don''t hold back a security release for the patch.'

@@ -12,8 +12,9 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 - `D:\ws\git-sdk-64`: the Git for Windows SDK (shallow clone of git-for-windows/git-sdk-64). It is
   the whole toolchain (gcc, make, pacman, makepkg); no installer is needed. Sources in `usr/src/`:
   `git`, `build-extra`, `MSYS2-packages`, plus worktrees `git-ref`, `git-mi`, `git-mingw64`.
-- `D:\ws\git-rebuild`: this project. `out/` is build output (`make clean` deletes it);
-  `bench/` holds benchmark history and reports and is kept.
+- The repo is `C:\Users\jazzo\ws\shuttlecraft`; `local.mk` (not committed) sets
+  `SDK = D:/ws/git-sdk-64` and `OUT = D:/ws/shuttlecraft-out`, with `Q:/tmp/git-shuttlecraft`
+  alternatives commented out. `D:\ws\git-rebuild` is the old clone (`out/git-ref`, `out/git-mi`).
 - Old exFAT copies `H:\ws\git-sdk-64` and `H:\ws\git-rebuild` still exist; `make remove-old`
   deletes them (asks first).
 
@@ -53,6 +54,29 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   `openspec/changes/upstream-safe-directory-unc`.
 - Tool lists: `packages.md` (pacman names), `packages.go-cargo.md`; every tool's
   explanation goes into `packages.readme.md`.
+
+## Routines
+
+**Is there a newer git?** The pinned tag is the name of `patches/mimalloc.<tag>.patch`.
+`git ls-remote --tags --refs https://github.com/git-for-windows/git 'v*.windows.*'` lists upstream's.
+`bump.yml` checks daily and opens a `bump/<tag>` pull request, or an issue on conflicts.
+
+**Check that the patches build** without touching `usr/src/git` (which may sit on `main`):
+`git worktree add --detach D:/ws/tmp/git-patchcheck <tag>` from `usr/src/git`, write `config.mak`
+as `make flags` does, `git apply --index` `safe-directory-unc.patch` then the mimalloc patch, `make`
+in an SDK UCRT64 shell, and check that `./git.exe --version` ends in `.uncskip`.
+
+**Bump git:** `make bump TAG=<tag>` (both patches, 3-way, in the worktree `usr/src/git-bump`), check
+the build as above, commit `patches/`, then `make src flags git shuttlecraft smoke`. A conflict
+leaves the worktree and prints the steps. Pushing `master` publishes a release.
+
+**Update the SDK:** `make sdk-update` (`pacman -Syu`), never `git reset` in the SDK clone: earlier
+package updates changed tracked files. Not while a build is running.
+
+**GitHub Actions** (`.github/workflows/`): `release.yml` builds and publishes on every push to
+`master` (docs and bench data excepted), `smoke.yml` tests each release, `bump.yml` runs
+`make bump`. A new patch or build step has to reach all of: the Makefile, `scripts/bump.sh`,
+`bump.yml`'s messages and the release notes in `release.yml`.
 
 ## Build choices
 
