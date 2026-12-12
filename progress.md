@@ -16,11 +16,13 @@ Ids are given here only, and never reused.
 | D5 | 2026-12-13 | New git versions: `bump.yml` only pushes a `bump/<tag>` branch, with the default token; it is merged by hand | owner |
 | D6 | 2026-12-13 | `fish` stays; it does not hurt | owner |
 | D7 | 2026-12-13 | Only our git ships: every stock `git.exe` is replaced (proposal commit of 2026-11-29) | owner |
+| D8 | 2026-12-13 | The remaining tasks run against `no-perl` | owner |
 
 ## Questions for the owner
 
 | id | question | blocks |
 |---|---|---|
+| Q1 | How and when does `no-perl` reach `master`, which is what releases? | `release-proof` |
 
 Why `oha` was dropped: 1.6.0 to 1.17.0 uses `tikv-jemallocator` on Windows with gcc. Release run
 46198816717 (1.17.0): "could not find native static library `jemalloc`". `tikv-jemalloc-sys` 0.8.0
@@ -45,8 +47,9 @@ jemalloc on Unix only. Read from the published crates, no build tried.
 
 ## Next
 
-1. `no-perl`: finish its build, merge `master` into it, drop `tig` and `git-crypt`.
-2. Build and smoke `master` locally; push only if it passes (the push publishes a release).
+1. `no-perl` (rebased on `master` 2026-12-13): finish build and smoke, then drop `tig` and
+   `git-crypt`.
+2. Lanes `small-edits` and `unc-test`, then `hardlink-checks` and `trim-checks` (build slot).
 
 ## Delegation log
 
