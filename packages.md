@@ -54,9 +54,7 @@ packages.readme.md, "Not included".
   difftastic
   lazygit
   gitui
-  tig
   jj
-  git-crypt
   shfmt
   ctags
   tokei

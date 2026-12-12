@@ -15,7 +15,7 @@
       `packages.md`; `fish` stays (2026-12-13: it does not hurt, and it runs without Perl). The
       Perl part is on the `no-perl` branch
       (was: all eight, decided: no Perl in the distribution)
-- [ ] 2.2 In `packages.readme.md`, record each removal with that one reason, not eight different
+- [x] 2.2 In `packages.readme.md`, record each removal with that one reason, not eight different
       ones
 - [ ] 2.3 Confirm `NO_PERL` (Git's own Perl scripts go too, ~70 MB), and if yes, drop the
       `perl-*` dependencies the msys `git` package brings

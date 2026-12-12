@@ -42,7 +42,6 @@ delta --version
 difft --version
 lazygit --version
 gitui --version
-tig --version
 jj --version
 shfmt --version
 ctags --version
