@@ -13,14 +13,14 @@ Ids are given here only, and never reused.
 | D2 | 2026-12-13 | Haiku at low effort builds small lanes, free OpenCode models review | owner |
 | D3 | 2026-12-13 | "No Perl" includes git's own Perl scripts (`git svn`, `git send-email`, `git cvsserver`); it has its own branch, `no-perl` | owner |
 | D4 | 2026-12-13 | Drop `oha` until it is easier to integrate (branch `PR-drop-oha`) | owner |
+| D5 | 2026-12-13 | New git versions: `bump.yml` only pushes a `bump/<tag>` branch, with the default token; it is merged by hand | owner |
 
 ## Questions for the owner
 
 | id | question | blocks |
 |---|---|---|
-| Q1 | `bump.yml` already pushes `bump/<tag>` with the default token; only the pull request is refused. Stop at the branch, or allow pull requests in the GitHub settings? | `bump-ci` |
 
-Why `oha` was dropped: 1.6.0 and up to 1.17.0 uses `tikv-jemallocator` on Windows with gcc. Release run
+Why `oha` was dropped: 1.6.0 to 1.17.0 uses `tikv-jemallocator` on Windows with gcc. Release run
 46198816717 (1.17.0): "could not find native static library `jemalloc`". `tikv-jemalloc-sys` 0.8.0
 links the right name (`jemalloc_s.lib`); oha 1.17.0 asks for 0.7. Versions 1.4.0 and 1.5.0 use
 jemalloc on Unix only. Read from the published crates, no build tried.
