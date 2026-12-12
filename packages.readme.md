@@ -287,8 +287,6 @@ source, and only the programs are copied into the PortableGit.
 - `taplo-cli` (list): command `taplo`, formatter, linter and validator for TOML files
   (`Cargo.toml`, `pyproject.toml`).
 - `htmlq` (list): `jq` for HTML, with CSS selectors: `curl -s site | htmlq 'a' --attribute href`.
-- `oha` (list): HTTP load generator with a live TUI: `oha -n 1000 -c 50 https://localhost:8080`
-  shows requests per second and the latency histogram.
 - `websocat` (list): `netcat` for WebSockets: connect, listen, bridge to TCP:
   `websocat wss://echo.example.com`.
 - `cargo-binstall` (list): installs cargo tools from their published builds instead of compiling
