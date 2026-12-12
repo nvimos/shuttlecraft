@@ -29,6 +29,10 @@ on:
       - openspec/**
       - bench/**
       - packages.readme.md
+      - progress.md
+      - agent-swarm.md
+      - roster.md
+      - review.*.md
 
 permissions:
   contents: write
