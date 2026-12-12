@@ -4,7 +4,6 @@
 git --version
 bash --version
 jq --version
-parallel --version
 sponge -h
 fd --version
 just --version
@@ -18,7 +17,6 @@ unzip -v
 magick -version
 yq --version
 ps --version
-expect -v
 vim --version
 nvim --version
 rg --version
@@ -51,7 +49,6 @@ shfmt --version
 ctags --version
 tokei --version
 scc --version
-cloc --version
 hyperfine --version
 gh --version
 uv --version

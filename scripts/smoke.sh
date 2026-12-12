@@ -54,6 +54,13 @@ MIMALLOC_SHOW_STATS=1 git version 2>&1 >/dev/null | grep -q 'heap stats' && pass
 ) && pass 'git round trip' || fail 'git round trip (init, commit, status, log -p | delta)'
 [[ $(git config core.pager) == delta ]] && pass 'git core.pager delta' || fail "git core.pager: $(git config core.pager)"
 
+# No GUI: none of these programs, and no package that was left out (scripts/prune.ps1).
+gui=$(cd / && ls -d git-bash.exe cmd/git-gui.exe cmd/gitk.exe usr/bin/mintty.exe {usr,ucrt64}/bin/{wish,tclsh}*.exe \
+	{usr,ucrt64}/bin/gitk {usr/lib,ucrt64/libexec}/git-core/git-gui* usr/bin/parallel.exe \
+	ucrt64/bin/git-{askpass,askyesno,credential-manager}.exe 2>/dev/null)
+[[ -z $gui ]] && pass 'no GUI files' || fail "GUI files: $(tr '\n' ' ' <<< "$gui")"
+if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc) ' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
+
 # man: pages render, git help uses them, no section 3.
 MANPAGER=cat man git 2>&1 | grep -q 'git - the stupid content tracker' && pass 'man git' || fail "man git: $(MANPAGER=cat man git 2>&1 | head -1)"
 # git help puts a Windows path in MANPATH; man.shuttlecraft.cmd (etc/shuttlecraft.gitconfig)

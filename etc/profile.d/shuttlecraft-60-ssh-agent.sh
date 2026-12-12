@@ -2,6 +2,9 @@
 # shared with Windows ssh, VS Code, ...), else one Git Bash agent per user on ~/.ssh/agent.sock.
 # Skipped when SSH_AUTH_SOCK is already set.
 
+# /etc/profile.d/env.sh points SSH_ASKPASS at a dialog that is not shipped (no GUI).
+[[ -z $SSH_ASKPASS || -e $SSH_ASKPASS ]] || unset SSH_ASKPASS
+
 [[ $- == *i* ]] || return 0
 [[ -z $SSH_AUTH_SOCK ]] || return 0
 

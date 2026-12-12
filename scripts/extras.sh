@@ -86,6 +86,11 @@ tree=$(for p in "$@"; do pactree -slu "$p"; done | sed 's/[<>=].*//' | sort -u)
 tree=$(pacman -Sp -dd --print-format %n $tree | sort -u)
 want=$(comm -23 <(echo "$tree") <(echo "$have"))
 
+# GNU parallel must not come back as a dependency. Tcl/Tk are only for windows (sqlite's analyzer
+# and Python's tkinter pull them in, both pruned by prune.ps1): leave them out.
+if grep -qE '^(mingw-w64-ucrt-x86_64-)?parallel$' <<< "$want"; then echo 'failed parallel is in the dependency closure' >&2; exit 1; fi
+want=$(grep -vE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk)$' <<< "$want" || true)
+
 for f in $(archive $want); do
 	n=$(extract "$f" .)
 	p=$(bsdtar -xOf "$f" .PKGINFO | sed -n 's/^pkgname = //p')
@@ -99,8 +104,7 @@ done
 # rsync wants msys-crypto-4.dll, groff msys-stdc++-6.dll), and release.sh takes only part of
 # some packages (util-linux without col, which man needs). So from each of them, add the files
 # the portable lacks (minus $drop). Files that are there are never replaced, and no X.exe is
-# added next to a script X (Cygwin would run the .exe: moreutils' parallel.exe would shadow
-# GNU parallel).
+# added next to a script X (Cygwin would run the .exe instead of the script).
 for f in $(archive $(comm -12 <(echo "$tree") <(echo "$have"))); do
 	{ bsdtar -tf "$f" | grep -vE "$drop|/\$|^\.[A-Z]" || true; } | while read -r x; do
 		test -e "$dest/$x" && continue
@@ -132,9 +136,6 @@ for f in $(archive $owners); do
 	total=$((total + $(extract "$f" '^([^/]+|usr)/share/man/')))
 done
 printf '%7s man pages (%d files, %d packages)\n' added "$total" "$(echo "$owners" | grep -c .)"
-
-# moreutils and GNU parallel both ship usr/bin/parallel; unpacking GNU parallel overwrites
-# moreutils' parallel.exe (Cygwin opens parallel.exe for "parallel"), so GNU parallel wins.
 
 git config -f "$dest/etc/gitconfig" help.format man
 printf '%7s help.format=man\n' set

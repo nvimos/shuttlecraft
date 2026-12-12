@@ -1,8 +1,10 @@
+The installed list: every name in a code block below is installed. Left out on purpose: see
+packages.readme.md, "Not included".
+
 ## used by my scripts
 
 ```
   jq
-  parallel
   moreutils
   fd
   just
@@ -16,7 +18,6 @@
   imagemagick
   yq
   procps-ng
-  expect
   vim
   neovim
 ```
@@ -61,7 +62,6 @@
   ctags
   tokei
   scc
-  cloc
   hyperfine
   glab
   github-cli

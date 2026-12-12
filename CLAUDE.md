@@ -54,6 +54,10 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 
 - `OPTFLAGS = -O2 -march=native -mtune=native -pipe`, written by `flags` into `config.mak` and the
   SDK's makepkg drop-ins (`etc/makepkg*.conf.d/native.conf`).
+- No GUI: `NO_TCLTK = YesPlease` for git, and `scripts/prune.ps1` (end of `make shuttlecraft`)
+  removes what the PortableGit and the packages still bring (Tcl/Tk, git gui, gitk, GCM, mintty,
+  `git-bash.exe`) and sets `credential.helper=wincred`. Perl stays. `extras.sh` leaves tcl/tk out
+  of the dependency closure and fails if GNU parallel is in it.
 - `NO_GETTEXT = YesPlease`: English only, no translations, no `libintl-8.dll` at start-up. The user
   only uses English. Not yet in the measured native build: rebuild with `make flags git portable`.
 - `NO_RUST = YesPlease`: git's Rust parts (varint, hash, csum_file, loose, optional sha1dc) are
@@ -101,7 +105,7 @@ Measured with `git version` and `git status`, official = installed Git for Windo
 
 The user comes from Linux and wants a well-stocked Git Bash instead of winget installs. Current:
 `bc man-db mingw-w64-ucrt-x86_64-git-doc-man`. Proposed next set (not added yet; ucrt64 ones need
-the `mingw-w64-ucrt-x86_64-` prefix): jq parallel moreutils fd ripgrep ack fzf bat eza tree rsync
+the `mingw-w64-ucrt-x86_64-` prefix): jq moreutils fd ripgrep ack fzf bat eza tree rsync
 pv zip unzip p7zip wget just sd yq delta lazygit tig github-cli shfmt hyperfine tmux procps-ng
 ncdu socat dos2unix. Heavy, only on request: python/uv, nodejs, go, rust, neovim, ffmpeg.
 Not in pacman: shellcheck, php, dig/host, nmap, exiftool, htop, screen, units, pandoc, glow,
