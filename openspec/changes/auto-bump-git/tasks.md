@@ -8,10 +8,10 @@
 ## 2. Scheduled workflow
 
 - [x] 2.1 `bump.yml`: `schedule` daily + `workflow_dispatch`; steps sdk, src, bump (no full build)
-- [x] 2.2 Bumped: branch `bump/<tag>`, commit the renamed patch, `gh pr create` unless that PR exists
+- [x] 2.2 Bumped: branch `bump/<tag>`, commit the renamed patch; no pull request, the organization does not let Actions open one (owner chose the branch, 2026-12-13)
 - [x] 2.3 Conflict: `gh issue create` titled `mimalloc patch conflicts on <tag>` unless it exists
 - [x] 2.4 Current: nothing
-- [ ] 2.5 Note: a PR opened with GITHUB_TOKEN gets no CI runs of its own; the release build starts when it is merged (push to master)
+- [x] 2.5 The release build starts when the branch is merged and `master` is pushed
 
 ## 3. Fallback and upstream
 

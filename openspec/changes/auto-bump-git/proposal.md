@@ -11,10 +11,10 @@ reverts an upstream removal: the day it stops applying, there is no plan.
 
 - New scheduled workflow `bump.yml` (daily, plus manual dispatch): runs `make bump` on a
   Windows runner. When a newer tag exists and the patch carries over, it pushes a branch
-  `bump/<tag>` and opens a GitHub pull request with the tag's release notes link. Merging it
+  `bump/<tag>` to merge by hand (GitHub refuses pull requests from Actions here). Pushing the merge
   triggers the normal release build.
 - When the patch does not apply 3-way, the workflow opens an issue (once per tag) with the
-  conflicting files instead of a PR.
+  conflicting files.
 - Documented fallback, in order: fix the conflicts by hand (the steps bump.sh prints); or
   release that tag with `MIMALLOC=` (git's default allocator: slower `status` on big repos, but
   current); never hold back a security release for the patch.
@@ -29,6 +29,6 @@ reverts an upstream removal: the day it stops applying, there is no plan.
 
 ## Impact
 
-- New `.github/workflows/bump.yml` (`contents: write`, `pull-requests: write`, `issues: write`).
+- New `.github/workflows/bump.yml` (`contents: write`, `issues: write`).
 - `scripts/bump.sh`: exit codes that tell the workflow "current", "bumped" and "conflict" apart.
 - `README.md` / `CLAUDE.md`: the fallback order.

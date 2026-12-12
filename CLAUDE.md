@@ -63,7 +63,7 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 
 **Is there a newer git?** The pinned tag is the name of `patches/mimalloc.<tag>.patch`.
 `git ls-remote --tags --refs https://github.com/git-for-windows/git 'v*.windows.*'` lists upstream's.
-`bump.yml` checks daily and opens a `bump/<tag>` pull request, or an issue on conflicts.
+`bump.yml` checks daily and pushes a `bump/<tag>` branch to merge by hand, or opens an issue on conflicts.
 
 **Check that the patches build** without touching `usr/src/git` (which may sit on `main`):
 `git worktree add --detach D:/ws/tmp/git-patchcheck <tag>` from `usr/src/git`, write `config.mak`
