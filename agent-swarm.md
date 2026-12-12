@@ -17,7 +17,7 @@ decisions and the delegation log in `progress.md`, agents in `roster.md`, and wh
 |---|---|---|---|---|
 | `no-perl` | trim-tools, the Perl part | branch `no-perl`: `Makefile`, `scripts/`, `packages*.md`, `branch-build.yml` | yes | building |
 | `agent-workflow` | these files | `agent-swarm.md`, `progress.md`, `roster.md`, one section of `CLAUDE.md` | no | ready to merge |
-| `oha` | see Q2 in `progress.md` | `packages.go-cargo.md`, `packages.readme.md` (its line), `scripts/smoke-tools.txt` | to test | needs Q2 |
+| `oha` | dropped, branch `PR-drop-oha` | `packages.go-cargo.md`, `packages.readme.md` | no | ready to merge |
 | `bump-ci` | `bump.yml` can't open its pull request | `.github/workflows/bump.yml` | no | needs Q1 |
 | `release-proof` | ci-smoke-test 2.4, 2.5, 2.7; readme-fast-path 3.2 | `tasks.md` only | no | after the next release |
 | `hardlink-checks` | installer-hardlinks 3.1, 5.1, 5.4 | `scripts/link-duplicates.ps1` | yes | after `no-perl` |
