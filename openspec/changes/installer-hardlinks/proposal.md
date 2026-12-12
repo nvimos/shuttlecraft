@@ -102,3 +102,27 @@ Phase 2, the installer the user asked for:
 - Maybe `release.yml` and the release notes: archive name, format and size.
 - Investigates `usr/src/build-extra/installer/install.iss` (`HardlinkOrCopyGit`,
   `MaybeHardlinkDLLFiles`) as the reference implementation.
+
+## Decisions (2026-12-12)
+
+These replace the plan above where they differ.
+
+- **Link identical files to each other, not the builtins to `ucrt64\bin\git.exe`.** The premise was
+  wrong: the 150 names in `usr\lib\git-core` and `usr\bin` are the MSYS (POSIX) git, which imports
+  `msys-2.0.dll`, not copies of our native git. Linking them to ours would change what runs.
+  `scripts/link-duplicates.ps1` links only `.exe`/`.dll` files of 100 KB or more with the same
+  SHA-256. Measured on the 2026-11-28 build: 218 links, 720 MB saved, 2,656 MB to 1,935 MB for the
+  program folders.
+- **Hardlinks**, no symlinks: no elevation, no Developer Mode.
+- **Robocopy and `cp` write through a hardlink** (tested: one changed file left both names with
+  wrong content), so `-Unlink` turns links back into copies before `install`, `extras` and
+  `extras-go-cargo`. 7z replaces files and needs nothing.
+- **The installer is the script**: `get-release.ps1` unpacks, links, and with `-Setup` runs
+  `install-setup.ps1`. No Inno Setup (needs signing, duplicates `install-setup.ps1`) and no
+  `tar.zst` (the link step already gets the disk space back; the archive format stays).
+
+| option | links | new code | signing |
+|---|---|---|---|
+| 7z + PowerShell (chosen) | after unpack | one script | none |
+| Inno Setup | during install | installer and uninstaller | SmartScreen without |
+| `tar.zst` | stored in archive | switch both ends | none |
