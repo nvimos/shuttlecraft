@@ -9,7 +9,7 @@ decisions and the delegation log in `progress.md`, agents in `roster.md`, and wh
 | session | owns |
 |---|---|
 | build session | `no-perl`, the SDK and every build, release and branch runs, merges and pushes to `master` |
-| workflow session | these coordination files, `oha` |
+| workflow session | nothing, finished 2026-12-13 |
 
 ## Lanes
 
@@ -31,6 +31,6 @@ Every push to `master` that changes more than docs builds and publishes a releas
 
 ## Handoffs
 
-- 2026-12-13 workflow session: the old clone `D:\ws\git-rebuild` has 5 unpushed commits. Four are
-  superseded by `master` and this branch. `2845563` is the owner's proposal update of 2026-11-29;
-  the build session compares it with `openspec/` before that clone is deleted.
+- 2026-12-13 workflow session: done, the build session takes over everything. Local `master` holds
+  the merged lanes and is not pushed; pushing it publishes a release. The old clone
+  `D:\ws\git-rebuild` has no work left in it, only old builds (`out/git-ref`, `out/git-mi`).
