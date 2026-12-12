@@ -33,6 +33,9 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   also excludes `DEST` and its shells and git from Defender; `-Uninstall` removes exactly those,
   no state file (all entries are inside `DEST`). Workspace exclusions stay in the setup repo. The winget Git (`C:\Program Files\Git`)
   stays the `official` baseline until it is uninstalled.
+- Only our git ships: `scripts/replace-stock-git.ps1` (end of `make shuttlecraft`, before linking)
+  overwrites the MSYS git that `release.sh` puts in `usr/bin` and `usr/lib/git-core` with ours and
+  its DLLs; `smoke.sh` fails if a `git.exe` differs from `ucrt64/bin/git.exe`.
 - `scripts/link-duplicates.ps1` hardlinks byte-identical `.exe`/`.dll` files (~700 MB; mostly the
   MSYS git under 150 names, which is not our native git). `shuttlecraft`, `install` and
   `get-release.ps1` run it. **robocopy and `cp` write through hardlinks**: run it with `-Unlink`

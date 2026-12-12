@@ -161,6 +161,7 @@ shuttlecraft: stage ## build Shuttlecraft in out/Shuttlecraft: build-extra's Por
 	@$(MAKE) --no-print-directory defaults
 	@& '$(CURDIR)/scripts/prune.ps1' '$(SHUTTLE)'
 	$$env:PATH = '$(subst /,\,$(SHUTTLE))\ucrt64\bin;C:\Windows\System32;C:\Windows'; Start-Process cmd.exe -ArgumentList '/d', '/c', '.\post-install.bat' -WorkingDirectory '$(SHUTTLE)' -NoNewWindow -Wait
+	@& '$(CURDIR)/scripts/replace-stock-git.ps1' '$(SHUTTLE)'
 	@& '$(CURDIR)/scripts/link-duplicates.ps1' '$(SHUTTLE)'
 
 extras: ## add the tools in PACKAGES_MD and EXTRA_PKGS (bc, man) and the man pages to out/Shuttlecraft (run by shuttlecraft)

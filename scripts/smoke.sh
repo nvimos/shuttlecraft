@@ -61,6 +61,11 @@ gui=$(cd / && ls -d git-bash.exe cmd/git-gui.exe cmd/gitk.exe usr/bin/mintty.exe
 [[ -z $gui ]] && pass 'no GUI files' || fail "GUI files: $(tr '\n' ' ' <<< "$gui")"
 if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc) ' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
 
+# Only our git: no git.exe in the tree may be the SDK's (scripts/replace-stock-git.ps1).
+ours=$(sha256sum < /ucrt64/bin/git.exe)
+stock=$(for f in $(find /usr /ucrt64 -name git.exe) /usr/lib/git-core/git-add.exe; do [[ $(sha256sum < "$f") == "$ours" ]] || echo "$f"; done)
+[[ -z $stock ]] && pass 'every git.exe is ours' || fail "not our git: $(tr '\n' ' ' <<< "$stock")"
+
 # man: pages render, git help uses them, no section 3.
 MANPAGER=cat man git 2>&1 | grep -q 'git - the stupid content tracker' && pass 'man git' || fail "man git: $(MANPAGER=cat man git 2>&1 | head -1)"
 # git help puts a Windows path in MANPATH; man.shuttlecraft.cmd (etc/shuttlecraft.gitconfig)
