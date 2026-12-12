@@ -37,8 +37,7 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 - `extras-go-cargo` (`extras-go-cargo.sh`, also run by `portable`) builds the tools in
   `packages.go-cargo.md` (not in pacman) with the SDK's go and rust (`make go-cargo-deps`)
   and copies only the `.exe` files into `ucrt64/bin`; versions in `etc/go-cargo-versions.txt`.
-  The toolchains stay in the SDK; caches and build output stay in `cache=` (default
-  `out/go-cargo`; `local.mk` here sets `Q:/tmp/git-shuttlecraft`).
+  The toolchains stay in the SDK; caches and build output stay in `out/go-cargo`.
 - `overrides/` holds files that replace upstream ones (copied by `defaults` through
   `scripts/overrides.ps1`). `overrides.sha256` records each replaced file's hash; a changed one is
   still replaced, with a warning in the build: merge upstream's change and record the new hash.

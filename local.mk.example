@@ -8,6 +8,3 @@ DEST = C:/Tools/Shuttlecraft
 
 # Repo for `make bench-status`.
 STATUS_REPO = H:/ws/UnrealEngine
-
-# Where the Go and Rust tools cache sources and build output.
-# cache = Q:/tmp/git-shuttlecraft
