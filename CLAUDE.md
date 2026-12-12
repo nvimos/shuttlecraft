@@ -28,8 +28,9 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   `packages.md` and the man pages on top. Bench label: `shuttlecraft`.
 - `make install` mirrors it to `DEST` (`D=` for short, default `A:/applications/Shuttlecraft`;
   asks first, refuses while something runs from there). `make install-setup` adds `DEST\cmd` to
-  the user PATH and a Windows Terminal profile fragment. Defender entries for both paths are in
-  the setup repo's `local.psd1` (`make defender` there). The winget Git (`C:\Program Files\Git`)
+  the user PATH and a Windows Terminal profile fragment. `DEFENDER=1` (`-Defender`, elevated)
+  also excludes `DEST` and its shells and git from Defender; `-Uninstall` removes exactly those,
+  no state file (all entries are inside `DEST`). Workspace exclusions stay in the setup repo. The winget Git (`C:\Program Files\Git`)
   stays the `official` baseline until it is uninstalled.
 - `extras` (`extras.sh`) adds `EXTRA_PKGS` with their dependencies from the package archives,
   restores the man pages release.sh strips, and sets `help.format=man`.

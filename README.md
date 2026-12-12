@@ -101,7 +101,7 @@ old folder). By hand: the `.7z` and `.sha256` are on the releases page, and
 Uninstall:
 
 ```powershell
-pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -Uninstall   # PATH entry and Terminal profile
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -Uninstall   # PATH entry, Terminal profile; as admin also Defender exclusions
 Remove-Item -Recurse -Force C:\Tools\Shuttlecraft          # everything else lives in the folder
 ```
 
@@ -110,6 +110,13 @@ Remove-Item -Recurse -Force C:\Tools\Shuttlecraft          # everything else liv
 **Defender.** A Git Bash feels slow mostly because Defender scans every program start, and a
 shell starts many. Excluding the Shuttlecraft folder and its main programs helps a lot; it also
 means Defender no longer checks what runs from there. Your call, as admin:
+
+```powershell
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -Defender -WhatIf   # what it would exclude
+pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -Defender           # and -Uninstall removes it
+```
+
+Your workspaces are not excluded. By hand, the two that matter most:
 
 ```powershell
 Add-MpPreference -ExclusionPath 'C:\Tools\Shuttlecraft'

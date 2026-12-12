@@ -186,10 +186,10 @@ install: ## mirror out/Shuttlecraft to DEST (D= for short; default A:/applicatio
 	@if ((Read-Host 'mirror $(SHUTTLE) to $(DEST)? files there that are not in the build are deleted [y/N]') -ne 'y') { exit 1 }
 	@robocopy '$(SHUTTLE)' '$(DEST)' /MIR /COPY:DAT /DCOPY:DAT /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($$LASTEXITCODE -ge 8) { exit 1 }; 'mirrored $(SHUTTLE) -> $(DEST)'
 
-install-setup: ## add DEST/cmd to the user PATH and a Windows Terminal profile for DEST (WHATIF=1: dry run)
-	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' $(if $(WHATIF),-WhatIf)
+install-setup: ## add DEST/cmd to the user PATH and a Windows Terminal profile for DEST (DEFENDER=1: exclusions, elevated; WHATIF=1: dry run)
+	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' $(if $(DEFENDER),-Defender) $(if $(WHATIF),-WhatIf)
 
-uninstall-setup: ## undo install-setup: DEST/cmd off the user PATH, the Windows Terminal profile removed (WHATIF=1: dry run)
+uninstall-setup: ## undo install-setup: PATH entry, Terminal profile and (if elevated) Defender exclusions (WHATIF=1: dry run)
 	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' -Uninstall $(if $(WHATIF),-WhatIf)
 
 # The release archive unpacks into a Shuttlecraft/ folder; install-setup.ps1, get-release.ps1
