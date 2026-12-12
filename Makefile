@@ -131,7 +131,7 @@ flags: ## write OPTFLAGS into the SDK's makepkg drop-ins and usr/src/git/config.
 	@Write-Output 'wrote $(SDK)/etc/makepkg.conf.d/native.conf' 'wrote $(SDK)/etc/makepkg_mingw.conf.d/native.conf' 'wrote $(SRC)/git/config.mak'
 
 git: ## build git.exe in usr/src/git (UCRT64, config.mak; patches/, mimalloc unless MIMALLOC is empty)
-	$(call ucrt,cd /usr/src/git && for p in $$(cygpath -u $(CURDIR))/patches/*.patch; do case $$p in */mimalloc.*) continue ;; esac; git apply --reverse --check $$p 2>/dev/null || git apply --index $$p || exit 1; done)
+	$(call ucrt,cd /usr/src/git && for p in $$(cygpath -u $(CURDIR))/patches/*.patch; do [[ $$p == */mimalloc.* ]] && continue; git apply --reverse --check $$p 2>/dev/null || git apply --index $$p || exit 1; done)
 	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(MIMALLOC_PATCH)); }))
 	$(call ucrt,make -C /usr/src/git -j$$(nproc))
 
