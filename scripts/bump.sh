@@ -44,21 +44,23 @@ if ! git -C "$wt" apply -3 --index --whitespace=nowarn "$old"; then
 fi
 git -C "$wt" diff --cached --binary "$tag" > "$new.tmp"
 
-# The safe.directory patch keeps its name; it is refreshed on its own, on a clean tree.
-unc=$dir/safe-directory-unc.patch
-git -C "$wt" reset -q --hard
-if ! git -C "$wt" apply -3 --index --whitespace=nowarn "$unc"; then
-	rm "$new.tmp"
-	cat >&2 <<-EOF
-	conflicts carrying safe-directory-unc.patch to $tag, in $wt. Fix them, then:
-	  git -C $wt add -A
-	  git -C $wt diff --cached --binary $tag > $unc
-	and run the bump again.
-	EOF
-	printf '%7s %s\n' conflict "$tag"
-	exit 20
-fi
-git -C "$wt" diff --cached --binary "$tag" > "$unc"
+# The other patches keep their names; each is refreshed on its own, on a clean tree.
+for p in "$dir"/*.patch; do
+	case $p in */mimalloc.*) continue ;; esac
+	git -C "$wt" reset -q --hard
+	if ! git -C "$wt" apply -3 --index --whitespace=nowarn "$p"; then
+		rm "$new.tmp"
+		cat >&2 <<-EOF
+		conflicts carrying ${p##*/} to $tag, in $wt. Fix them, then:
+		  git -C $wt add -A
+		  git -C $wt diff --cached --binary $tag > $p
+		and run the bump again.
+		EOF
+		printf '%7s %s\n' conflict "$tag"
+		exit 20
+	fi
+	git -C "$wt" diff --cached --binary "$tag" > "$p"
+done
 mv "$new.tmp" "$new"
 rm "$old"
 git -C "$src" worktree remove -f "$wt"

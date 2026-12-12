@@ -1,0 +1,19 @@
+diff --git a/builtin/help.c b/builtin/help.c
+index a140339999..b2dd2691e1 100644
+--- a/builtin/help.c
++++ b/builtin/help.c
+@@ -341,8 +341,13 @@ static void exec_man_man(const char *path, const char *page)
+ static void exec_man_cmd(const char *cmd, const char *page)
+ {
+ 	struct strbuf shell_cmd = STRBUF_INIT;
++	const char *argv[] = { NULL, "-c", NULL, NULL };
+ 	strbuf_addf(&shell_cmd, "%s %s", cmd, page);
+-	execl(SHELL_PATH, SHELL_PATH, "-c", shell_cmd.buf, (char *)NULL);
++	/* SHELL_PATH is the build machine's on Windows; execl() is not wrapped there */
++	argv[0] = git_shell_path();
++	argv[2] = shell_cmd.buf;
++	if (argv[0])
++		execv(argv[0], (char *const *)argv);
+ 	warning(_("failed to exec '%s'"), cmd);
+ 	strbuf_release(&shell_cmd);
+ }

@@ -18,4 +18,5 @@
 - [ ] 2.4 smoke.yml green on a published release
   - Red on v2.56.1.windows.1-2 (run 46202039003): `mlr` missing, `git status --help`. Needs a new release to re-check.
 - [ ] 2.5 `mlr`: pinned to v6.23.0 (v6.23.1 and v6.24.0 hold a file name with a quote, which `go install` rejects). Not built yet; check in the next release, unpin when upstream renames the file.
-- [ ] 2.6 `git <cmd> --help`: still broken. `man.shuttlecraft.cmd` is cut at the unquoted `;`, and quoting does not help: our native git answers `failed to exec` for any `man.<tool>.cmd`, and for a `man.man.path` script (tried against the installed build). Likely needs git to leave MANPATH alone or a shell path it can start (patch or config.mak).
+- [x] 2.6 `git <cmd> --help`: git started the viewer with the compile-time `SHELL_PATH` (the build machine's SDK `sh`). Fixed by `patches/help-shell-path.patch` (sh from PATH) and quoting `man.shuttlecraft.cmd`.
+- [ ] 2.7 `git status --help` passes in the smoke test of the next release (no full Shuttlecraft build yet).

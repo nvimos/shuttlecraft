@@ -52,6 +52,10 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   `safe.directory` entries on another host than the repo instead of waiting ~20 s for them. It
   appends `.uncskip` to `git --version`, which the prompt reads. Upstream report: see
   `openspec/changes/upstream-safe-directory-unc`.
+- `patches/help-shell-path.patch`: git starts `man.<tool>.cmd` with `sh` from PATH. Unpatched it uses
+  the compile-time `SHELL_PATH` (the build machine's SDK, `D:/a/...` in releases) and the CRT's
+  `execl`, which git does not wrap on Windows (arguments unquoted, parent does not wait), so
+  `git <cmd> --help` fails once installed. `make git` applies every patch in `patches/`.
 - Tool lists: `packages.md` (pacman names), `packages.go-cargo.md`; every tool's
   explanation goes into `packages.readme.md`.
 
@@ -63,10 +67,10 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 
 **Check that the patches build** without touching `usr/src/git` (which may sit on `main`):
 `git worktree add --detach D:/ws/tmp/git-patchcheck <tag>` from `usr/src/git`, write `config.mak`
-as `make flags` does, `git apply --index` `safe-directory-unc.patch` then the mimalloc patch, `make`
+as `make flags` does, `git apply --index` the other patches then the mimalloc patch, `make`
 in an SDK UCRT64 shell, and check that `./git.exe --version` ends in `.uncskip`.
 
-**Bump git:** `make bump TAG=<tag>` (both patches, 3-way, in the worktree `usr/src/git-bump`), check
+**Bump git:** `make bump TAG=<tag>` (all patches, 3-way, in the worktree `usr/src/git-bump`), check
 the build as above, commit `patches/`, then `make src flags git shuttlecraft smoke`. A conflict
 leaves the worktree and prints the steps. Pushing `master` publishes a release.
 
