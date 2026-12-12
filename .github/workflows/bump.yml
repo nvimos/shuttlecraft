@@ -1,7 +1,8 @@
 # Watch for new Git for Windows release tags. Daily (and by hand), run `make bump` on a Windows
 # runner:
-# - a newer tag and all patches carry over: push branch bump/<tag> and open a pull
-#   request; merging it starts the release build for that git
+# - a newer tag and all patches carry over: push branch bump/<tag>. Merge it by hand;
+#   pushing master then starts the release build for that git. No pull request: the organization
+#   doesn't let Actions open one
 # - a patch conflicts on the newer tag: open an issue (once per tag) with the steps
 # - already current: nothing
 name: bump
@@ -17,7 +18,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
   issues: write
 
 concurrency:
@@ -65,23 +65,18 @@ jobs:
             "RESULT=current" >> $env:GITHUB_ENV
           }
 
-      - name: Pull request
+      - name: Push the bump branch
         if: env.RESULT == 'bumped'
         run: |
           $branch = "bump/$env:TAG"
-          if (gh pr list --repo $env:GITHUB_REPOSITORY --head $branch --state open --json number --jq '.[].number') { "pull request for $branch exists"; exit 0 }
+          if (git ls-remote --heads origin $branch) { "$branch exists"; exit 0 }
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c $branch
           git add -A patches
           git commit -q -m "bump: git $env:TAG (patches carried over)"
           git push -f -q origin $branch
-          $body = @(
-            "``make bump`` carried patches/mimalloc.*.patch and the other patches over to [$env:TAG](https://github.com/git-for-windows/git/releases/tag/$env:TAG) with a clean 3-way apply."
-            ''
-            'Merging this starts the release build for that git.'
-          ) -join "`n"
-          gh pr create --repo $env:GITHUB_REPOSITORY --base master --head $branch --title "Bump git to $env:TAG" --body $body
+          "pushed $branch; to take it: git merge origin/$branch, then push master"
 
       - name: Issue (a patch conflicts)
         if: env.RESULT == 'conflict'
