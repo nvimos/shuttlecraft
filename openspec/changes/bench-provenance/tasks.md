@@ -10,6 +10,7 @@
 
 - [x] 2.1 `make bench-publish`: newest report -> `bench/published/<yyyy-mm-dd>-<target>.md`
 - [ ] 2.2 Rerun `bench-status N=20` and `bench N=20` with the current build, publish both (on the user's machine; long runs)
+  - Pending (2026-12-12): not run, parallel builds were loading the machine and the Dev Drive was not mounted; numbers would not be reliable.
 
 ## 3. README
 

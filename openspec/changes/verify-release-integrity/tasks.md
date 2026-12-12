@@ -4,7 +4,7 @@
 
 - [x] 1.1 `release.yml`: add `id-token: write` and `attestations: write` to `permissions`
 - [x] 1.2 Add `actions/attest-build-provenance` with `subject-path: out/Shuttlecraft-*.7z` after Pack
-- [ ] 1.3 Check on the next release: `gh attestation verify Shuttlecraft-<tag>.7z --repo nvimos/shuttlecraft`
+- [x] 1.3 Check on the next release: `gh attestation verify Shuttlecraft-<tag>.7z --repo nvimos/shuttlecraft` (v2.56.1.windows.1-2 verified, 2026-12-12)
 
 ## 2. get-release.ps1
 
@@ -18,4 +18,5 @@
 
 - [x] 3.1 `make package` copies `get-release.ps1` to the archive top
 - [x] 3.2 README install: download get-release.ps1, then run it (no piping into iex)
-- [ ] 3.3 Test: tamper one byte of a downloaded archive, the script must refuse (no release published yet when this was written)
+- [x] 3.3 Test: tamper one byte of a downloaded archive, the script must refuse (v2.56.1.windows.1-2, 2026-12-12: refused on SHA-256; with a matching .sha256, refused on attestation)
+- [x] 3.4 `-WhatIf` failed on a machine without the temp folder (it skipped creating it); fixed

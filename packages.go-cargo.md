@@ -13,7 +13,7 @@ programs into the PortableGit. Explanations are in `packages.readme.md`.
   github.com/charmbracelet/gum@latest
   github.com/antonmedv/fx@latest
   github.com/tomnomnom/gron@latest
-  github.com/johnkerl/miller/v6/cmd/mlr@latest
+  github.com/johnkerl/miller/v6/cmd/mlr@v6.23.0
   github.com/muesli/duf@latest
   github.com/mr-karan/doggo/cmd/doggo@latest
   github.com/fullstorydev/grpcurl/cmd/grpcurl@latest

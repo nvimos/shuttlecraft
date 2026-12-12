@@ -41,7 +41,7 @@ $sum = $release.assets | Where-Object { $_.name -eq "$($asset.name).sha256" } | 
 if (-not $asset -or -not $sum) { throw "release $($release.tag_name) has no Shuttlecraft-*.7z with a .sha256" }
 
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "shuttlecraft-$($release.tag_name)"
-New-Item -ItemType Directory -Force $tmp | Out-Null
+New-Item -ItemType Directory -Force $tmp -WhatIf:$false | Out-Null
 $file = Join-Path $tmp $asset.name
 Invoke-WebRequest -Headers @{ 'User-Agent' = 'shuttlecraft-get-release' } $asset.browser_download_url -OutFile $file
 Invoke-WebRequest -Headers @{ 'User-Agent' = 'shuttlecraft-get-release' } $sum.browser_download_url -OutFile "$file.sha256"
@@ -71,4 +71,4 @@ if ($PSCmdlet.ShouldProcess($Dest, "unpack $($asset.name)")) {
     'unpacked {0}' -f (Join-Path $Dest 'Shuttlecraft')
     'next: pwsh {0}' -f (Join-Path $Dest 'Shuttlecraft\install-setup.ps1')
 }
-Remove-Item -Recurse -Force $tmp
+Remove-Item -Recurse -Force $tmp -WhatIf:$false
