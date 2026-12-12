@@ -149,7 +149,7 @@ stage: ## make install the built git into out/stage-git (prefix /ucrt64, nothing
 	$(call ucrt,make -C /usr/src/git install DESTDIR=$$(cygpath -u $(OUT))/stage-git)
 
 shuttlecraft: stage ## build Shuttlecraft in out/Shuttlecraft: build-extra's PortableGit plus the native git, extras, man pages and defaults
-	$(call ucrt,/usr/src/build-extra/portable/release.sh --output=$$(cygpath -u $(OUT)) native)
+	$$env:PWSH_DIR = $$PSHOME; $(call ucrt,PATH="$$PATH:$$(cygpath -u "$$PWSH_DIR")" /usr/src/build-extra/portable/release.sh --output=$$(cygpath -u $(OUT)) native)
 	@if (Test-Path '$(SHUTTLE)') { Remove-Item -Recurse -Force '$(SHUTTLE)' }
 	& '$(SDK)/ucrt64/bin/7z.exe' x -y -bso0 -o'$(SHUTTLE)' '$(OUT)/PortableGit-native-64-bit.7z.exe'
 	@Copy-Item -Recurse -Force '$(OUT)/stage-git/ucrt64/*' '$(SHUTTLE)/ucrt64/'; Write-Output 'copied git (stage-git/ucrt64)'
