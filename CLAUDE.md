@@ -71,7 +71,9 @@ the build as above, commit `patches/`, then `make src flags git shuttlecraft smo
 leaves the worktree and prints the steps. Pushing `master` publishes a release.
 
 **Update the SDK:** `make sdk-update` (`pacman -Syu`), never `git reset` in the SDK clone: earlier
-package updates changed tracked files. Not while a build is running.
+package updates changed tracked files. Not while a build is running. Run it twice (the first pass
+upgrades the core and stops). If it fails on `/etc/inputrc` (`libreadline` and `git-extra` both
+ship it): save the file, `pacman -Su --overwrite /etc/inputrc` in an MSYS shell, copy it back.
 
 **GitHub Actions** (`.github/workflows/`): `release.yml` builds and publishes on every push to
 `master` (docs and bench data excepted), `smoke.yml` tests each release, `bump.yml` runs
