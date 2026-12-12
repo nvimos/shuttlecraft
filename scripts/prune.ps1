@@ -1,5 +1,5 @@
 <#
-  Take the GUI out of an assembled Shuttlecraft: Tcl/Tk, git gui, gitk, gitweb, the askpass and
+  Take the GUI and Perl out of an assembled Shuttlecraft: Tcl/Tk, git gui, gitk, gitweb, the askpass and
   credential dialogs, Git Credential Manager, mintty with git-bash.exe, Python's tkinter, and
   moreutils' parallel. build-extra's PortableGit brings these in, so they are removed here instead
   of depending on the file list of a repo we do not own. Also sets the console-only credential
@@ -45,9 +45,29 @@ foreach ($p in $paths) {
 }
 '  pruned {0} GUI files and folders' -f $n
 
+# No Perl (packages.perl.md): the interpreter, its libraries and every script that needs it.
+$perl = @(
+    'usr/bin/perl*.exe', 'usr/bin/msys-perl*.dll', 'usr/bin/msys-svn_swig_perl*', 'usr/bin/core_perl'
+    'usr/bin/vendor_perl', 'usr/bin/site_perl', 'usr/lib/perl5', 'usr/share/perl5'
+    'ucrt64/bin/perl*', 'ucrt64/lib/perl5', 'ucrt64/share/perl5'
+)
+$m = 0
+foreach ($p in $perl) {
+    foreach ($item in @(Get-Item -Force -Path (Join-Path $dest $p) -ErrorAction Ignore)) {
+        Remove-Item -Recurse -Force -LiteralPath $item.FullName
+        $m++
+    }
+}
+foreach ($dir in 'usr/bin', 'usr/lib/git-core', 'usr/libexec/git-core', 'ucrt64/bin', 'ucrt64/libexec/git-core') {
+    $scripts = Get-ChildItem -File -Path (Join-Path $dest $dir) -ErrorAction Ignore |
+        Where-Object { $_.Extension -notin '.exe', '.dll' -and "$(Get-Content -LiteralPath $_.FullName -TotalCount 1)" -match '^#!.*\bperl' }
+    foreach ($script in $scripts) { Remove-Item -Force -LiteralPath $script.FullName; $m++ }
+}
+'  pruned {0} Perl files and folders' -f $m
+
 $list = Join-Path $dest 'etc/package-versions.txt'
 if (Test-Path -LiteralPath $list) {
-    $gone = '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|git-gui|git-credential-manager|mintty|expect|parallel|cloc) '
+    $gone = '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|git-gui|git-credential-manager|mintty|expect|parallel|cloc|perl(-\S+)?) '
     Set-Content -LiteralPath $list -Value @(Get-Content -LiteralPath $list | Where-Object { $_ -notmatch $gone })
 }
 

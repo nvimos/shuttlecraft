@@ -59,6 +59,9 @@ gui=$(cd / && ls -d git-bash.exe cmd/git-gui.exe cmd/gitk.exe usr/bin/mintty.exe
 	{usr,ucrt64}/bin/gitk {usr/lib,ucrt64/libexec}/git-core/git-gui* usr/bin/parallel.exe \
 	ucrt64/bin/git-{askpass,askyesno,credential-manager}.exe 2>/dev/null)
 [[ -z $gui ]] && pass 'no GUI files' || fail "GUI files: $(tr '\n' ' ' <<< "$gui")"
+
+# No Perl (packages.perl.md).
+[[ ! -e /usr/bin/perl.exe && ! -e /usr/bin/ack && ! -e /usr/bin/vendor_perl/ack && ! -d /usr/lib/perl5 && ! -d /usr/share/perl5 ]] && pass 'no Perl' || fail 'Perl is shipped'
 if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc) ' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
 
 # man: pages render, git help uses them, no section 3.
