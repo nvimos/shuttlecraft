@@ -36,7 +36,6 @@ programs into the PortableGit. Explanations are in `packages.readme.md`.
   typos-cli
   taplo-cli
   htmlq
-  oha
   websocat
   cargo-binstall
 ```
