@@ -56,3 +56,9 @@
       `prune.ps1` was only run on a copy of the installed GUI files
 - [ ] Check the `extras.sh` closure guard with the real pacman database
 - [ ] HTTPS clone with a password through `wincred`; ssh passphrase prompt in the terminal
+
+## Later: no Perl (2026-12-12)
+
+Reverses the "Perl stays" decision: see packages.perl.md.
+
+- [ ] 4.1 Full build and smoke: `man git`, `fish`, `git add -p`, `err 5` work without Perl

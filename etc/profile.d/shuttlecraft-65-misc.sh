@@ -31,7 +31,7 @@ errno() {
 			if ((s > 128)); then
 				echo "exit $s: killed by signal $((s - 128)) (SIG$(kill -l $((s - 128))))"
 			else
-				echo "exit $s: program-defined; as errno: $(perl -MPOSIX -e 'print strerror(shift)' "$s")"
+				echo "exit $s: program-defined; as errno: $(command errno "$s" 2>&1)"
 			fi ;;
 	esac
 }

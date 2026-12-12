@@ -20,7 +20,6 @@ ps --version
 vim --version
 nvim --version
 rg --version
-ack --version
 fzf --version
 jaq --version
 bat --version
