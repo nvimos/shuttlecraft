@@ -18,7 +18,7 @@
       archive see the final tree) and confirm which command showed the user a non-optimised build
 - [x] 2.4 Run it after `make shuttlecraft`, after `make install` (robocopy drops hardlinks), and in
       `get-release.ps1` after unpacking
-- [ ] 2.5 `Makefile`: `package` reports the smaller archive; `install` runs the step after
+- [x] 2.5 `Makefile`: `package` reports the smaller archive; `install` runs the step after
       robocopy
 - [ ] 2.6 Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
       `git merge -s recursive` on a real merge; `fsutil hardlink list` shows the links
@@ -26,7 +26,8 @@
       SHA-256 as `ucrt64\bin\git.exe`, so a stock copy cannot come back unnoticed
 
 2.1 is done by `scripts/link-duplicates.ps1` after `scripts/replace-stock-git.ps1` has copied ours over
-the stock files (2026-12-13). 2.5 and 2.6 need a built tree.
+the stock files (2026-12-13). 2.5 needed no change: `package` prints the archive's size, and `install`
+already links after robocopy. 2.6 needs a built tree.
 
 ## 3. Filesystem checks
 
