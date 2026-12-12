@@ -10,3 +10,4 @@ portable.log
 /local.mk
 /bench/report-*.md
 /doc-wip/
+/.archive/

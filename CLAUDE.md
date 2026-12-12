@@ -145,6 +145,81 @@ ncdu socat dos2unix. Heavy, only on request: python/uv, nodejs, go, rust, neovim
 Not in pacman: shellcheck, php, dig/host, nmap, exiftool, htop, screen, units, pandoc, glow,
 direnv, duf, entr, lsof. Prefer ucrt64 (native, faster) over msys builds when both exist.
 
+## Working with several agents
+
+Adopted from `~/ws/nvimos-away-team` (owner, 2026-12-13). A session that works on this project
+reads `progress.md` (decisions, open questions) and `agent-swarm.md` (lanes) first.
+
+| file | holds | writer |
+|---|---|---|
+| `progress.md` | state, decisions, questions, checks, delegation log | PM |
+| `agent-swarm.md` | lanes, owned paths, merge order, handoffs | PM |
+| `roster.md` | agents, track record, quota incidents | PM |
+| `openspec/changes/<proposal>/` | what to build; the PM ticks `tasks.md` | PM |
+| `review.<lane>.<model>.<yyyy-mm-dd_hhmm>.md` | one review | its reviewer |
+| `.archive/` | finished reviews and old drafts, dated (gitignored) | PM |
+
+**Roles**
+- One PM: the session the owner works with. It delegates what the owner asks for, answers, checks,
+  merges and records. Two sessions at work: split the paths on the board first, and message each
+  other before touching the other one's. If it is unclear who is PM, only append, signed and dated.
+- Before starting, `git fetch` and check the remote branches, `git worktree list` and the other
+  running sessions. (On 2026-12-13 a session redid finished work in a stale clone.)
+- Code goes to an outside model only when the owner has agreed to that model.
+- At most 4 agents at a time, any mix of builders, reviewers and spikes. The PM takes no slot.
+- Every spawn gets a row in the delegation log: time, role, model, session or process id, result.
+
+**A lane, from start to merge**
+1. The PM claims the paths on the board, then
+   `git worktree add -b PR-<lane> D:/ws/shuttlecraft-<lane> master` (local `master`, not origin).
+2. The agent runs `git status` first. Changes already there: stop and tell the PM.
+3. The builder commits per feature on its branch, and reports.
+4. The PM checks the commits and reruns the checks. A report is not proof.
+5. A different model family reviews. Reviewers change no code and no other review.
+6. A fixer handles the blockers on the same branch; the PM checks again.
+7. The PM merges `--no-ff`, names the review in the merge message, then removes the worktree and
+   the branch.
+
+**Put these in every agent's prompt**
+- Edit only the paths your lane owns. Need another one: say so in the report.
+- Never push, merge, touch another worktree or publish anything.
+- Edit with the editor tools. Avoid heredocs, `python`, `sed` and `perl` for text files; if one
+  mechanical replacement is really simpler that way, check the diff.
+- Every shell command has a timeout.
+- Invent no Makefile targets; the proposal names them or the owner asks.
+- `git add <paths>`, never `-a`. The last line of a commit message is
+  `Co-Authored-By: agent <agent@it-agent.no>`; before it `Proposal: <name>` when there is one.
+- Append one line to the log file the PM names, at the start, every 5 minutes and at the end:
+  time (from the clock), task, last thing finished, next step, blocker or `none`.
+- Report deviations first, then: files, commits, commands run with their results, what was not
+  checked, open questions.
+
+**The build is shared**
+- Worktrees share one SDK (`/usr/src/git`, pacman, `config.mak`) and one built tree. Only one agent
+  has the build slot: `sdk`, `src`, `flags`, `git`, `stage`, `shuttlecraft`, `extras*`, `defaults`,
+  `bump`, and everything else that writes to the SDK or `out/`.
+- `local.mk` is not in a new worktree: pass `SDK=D:/ws/git-sdk-64` and an `OUT=` of your own on
+  `D:`. A full build needs several GB there, so check first.
+- No timing while anything builds.
+
+**Watching agents**
+- The PM checks each agent every 5 minutes: its log, and real activity (commits, files, CPU).
+- Stalled: two checks without either, or the same last item three times. A quota error counts at
+  once. An announced long command with its timeout does not count.
+- Then: record it, stop only that process, look for half-written files, restart on the next model.
+- An agent that moves or rewrites a file does not run beside agents that read it.
+
+**Done means proven**
+- Every bug found gets a check that fails without the fix, normally a line in `scripts/smoke.sh`
+  or `scripts/smoke-tools.txt`.
+- Builders don't grade their own work. Reviewers ask whether a check proves the behaviour or only
+  repeats the code.
+- Try it as a user would: the built Shuttlecraft, in its own login shell.
+- The owner's machine is not a test fixture. The user PATH, Defender, installs, the winget Git and
+  long benchmarks are the owner's to run, or run when the owner asks in that request.
+- Tests clean up after themselves and use temp folders.
+- Irreversible steps get a dry run or a reversible form.
+
 ## Preferences
 
 - Benchmarks and reports follow the user-level `report-tables` skill: one line per row, short
