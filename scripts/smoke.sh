@@ -60,9 +60,25 @@ gui=$(cd / && ls -d git-bash.exe cmd/git-gui.exe cmd/gitk.exe usr/bin/mintty.exe
 	ucrt64/bin/git-{askpass,askyesno,credential-manager}.exe 2>/dev/null)
 [[ -z $gui ]] && pass 'no GUI files' || fail "GUI files: $(tr '\n' ' ' <<< "$gui")"
 
+# What is left out says so, instead of failing on a missing DLL.
+git -c help.autocorrect=0 gui 2>&1 | grep -q "'gui' is not a git command" && pass 'git gui not included' ||
+	fail "git gui: $(git -c help.autocorrect=0 gui 2>&1 | head -1)"
+command -v gitk >/dev/null && fail "gitk found: $(command -v gitk)" || pass 'gitk not included'
+
+# Our git from its other names: the same version, a real merge, hard links.
+[[ $(/usr/bin/git.exe version) == "$(/ucrt64/bin/git.exe version)" ]] && pass 'usr/bin git version' ||
+	fail "usr/bin git version: $(/usr/bin/git.exe version 2>&1 | head -1)"
+(
+	cd "$work/repo" && git switch -qc side && echo b > b.txt && git add b.txt && git commit -qm side &&
+	git switch -q main && echo c > c.txt && git add c.txt && git commit -qm main &&
+	/usr/bin/git.exe merge -q -s recursive --no-edit side && test -f b.txt
+) && pass 'git merge' || fail 'git merge -s recursive'
+links=$(stat -c %h /ucrt64/bin/git.exe)
+(( links > 1 )) && pass "git.exe hard links ($links)" || fail 'git.exe is not hard linked'
+
 # No Perl (packages.perl.md).
 [[ ! -e /usr/bin/perl.exe && ! -e /usr/bin/ack && ! -e /usr/bin/vendor_perl/ack && ! -d /usr/lib/perl5 && ! -d /usr/share/perl5 ]] && pass 'no Perl' || fail 'Perl is shipped'
-if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc) ' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
+if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc|tig|git-crypt|ack|mosh)' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
 
 # Only our git: no git.exe in the tree may be the SDK's (scripts/replace-stock-git.ps1).
 ours=$(sha256sum < /ucrt64/bin/git.exe)

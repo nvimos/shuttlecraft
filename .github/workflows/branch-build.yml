@@ -51,8 +51,20 @@ jobs:
       - name: Build git
         run: make flags git
 
+      - name: safe.directory tests (patches/safe-directory-unc.patch)
+        timeout-minutes: 15
+        run: |
+          $env:MSYSTEM = 'UCRT64'
+          & "$env:GITHUB_WORKSPACE/../git-sdk-64/usr/bin/bash.exe" -lc 'cd /usr/src/git/t && ./t0033-safe-directory.sh -v -i'
+
       - name: Build Shuttlecraft
         run: make shuttlecraft
 
       - name: Smoke tests
         run: make smoke
+
+      - name: Sizes (trim-tools 3.3)
+        run: |
+          $sum = (Get-ChildItem out/Shuttlecraft -Recurse -File -Force | Measure-Object Length -Sum).Sum
+          '{0:N0} MB unpacked, each hard link counted' -f ($sum / 1MB)
+          make package
