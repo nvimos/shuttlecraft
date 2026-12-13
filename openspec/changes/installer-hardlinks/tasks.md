@@ -31,7 +31,7 @@ already links after robocopy. 2.6 needs a built tree.
 
 ## 3. Filesystem checks
 
-- [ ] 3.1 ReFS: not run, the D: Dev Drive was not mounted
+- [x] 3.1 ReFS (D:) works: linked and unlinked three copies (2026-12-13)
 - [x] 3.2 NTFS (C:) works
 - [x] 3.3 exFAT (H:) keeps the copies and warns
 

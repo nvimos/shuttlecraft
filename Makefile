@@ -189,13 +189,9 @@ smoke: ## smoke-test out/Shuttlecraft (SMOKE_DIR= for another): DLLs, tools, git
 
 ##@ install
 
-install: ## mirror out/Shuttlecraft to DEST (D= for short; default A:/applications/Shuttlecraft; asks first)
+install: ## copy out/Shuttlecraft to DEST-<time> and point the DEST junction at it (D= for short; default A:/applications/Shuttlecraft)
 	@if (-not (Test-Path '$(SHUTTLE)/cmd/git.exe')) { Write-Error 'no $(SHUTTLE), run make shuttlecraft'; exit 1 }
-	@$$busy = @(Get-Process | Where-Object { $$_.Path -like '$(subst /,\,$(DEST))\*' }); if ($$busy) { Write-Error ('close what runs from $(DEST) first: ' + (($$busy.Name | Sort-Object -Unique) -join ', ')); exit 1 }
-	@if ((Read-Host 'mirror $(SHUTTLE) to $(DEST)? files there that are not in the build are deleted [y/N]') -ne 'y') { exit 1 }
-	@& '$(CURDIR)/scripts/link-duplicates.ps1' '$(DEST)' -Unlink
-	@robocopy '$(SHUTTLE)' '$(DEST)' /MIR /COPY:DAT /DCOPY:DAT /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($$LASTEXITCODE -ge 8) { exit 1 }; 'mirrored $(SHUTTLE) -> $(DEST)'
-	@& '$(CURDIR)/scripts/link-duplicates.ps1' '$(DEST)'
+	@$$v = '$(DEST)-' + (Get-Date -Format yyyy-MM-dd_HHmmss); robocopy '$(SHUTTLE)' $$v /E /COPY:DAT /DCOPY:DAT /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($$LASTEXITCODE -ge 8) { exit 1 }; '   copied ' + $$v; & '$(CURDIR)/scripts/link-duplicates.ps1' $$v; & '$(CURDIR)/scripts/use-version.ps1' -Link '$(DEST)' -Target $$v
 
 install-setup: ## add DEST/cmd to the user PATH and a Windows Terminal profile for DEST (DEFENDER=1: exclusions, elevated; WHATIF=1: dry run)
 	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/install-setup.ps1' -Dest '$(DEST)' $(if $(DEFENDER),-Defender) $(if $(WHATIF),-WhatIf)
@@ -206,7 +202,7 @@ uninstall-setup: ## undo install-setup: PATH entry, Terminal profile and (if ele
 # The release archive unpacks into a Shuttlecraft/ folder; install-setup.ps1, get-release.ps1
 # (for the next update) and the license notes ride along at the top.
 package: ## pack out/Shuttlecraft into out/Shuttlecraft-VERSION.7z (+ .sha256) for a release
-	@Copy-Item -Force '$(CURDIR)/scripts/install-setup.ps1', '$(CURDIR)/scripts/get-release.ps1', '$(CURDIR)/scripts/link-duplicates.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
+	@Copy-Item -Force '$(CURDIR)/scripts/install-setup.ps1', '$(CURDIR)/scripts/get-release.ps1', '$(CURDIR)/scripts/link-duplicates.ps1', '$(CURDIR)/scripts/use-version.ps1', '$(CURDIR)/LICENSE', '$(CURDIR)/THIRD-PARTY.md' '$(SHUTTLE)/'
 	@Set-Content -Path '$(SHUTTLE)/etc/shuttlecraft-release' -Value ('release $(VERSION)'), ('commit ' + (git -C '$(CURDIR)' rev-parse --short HEAD)), ('built ' + (Get-Date -Format yyyy-MM-dd)), ('cpu $(CPU)'); Write-Output '   wrote etc/shuttlecraft-release'
 	@if (Test-Path '$(PACKAGE)') { Remove-Item '$(PACKAGE)' }
 	@& '$(SDK)/ucrt64/bin/7z.exe' a -t7z -mx=7 -mmt=on -bso0 -bsp0 '$(PACKAGE)' '$(SHUTTLE)'; if ($$LASTEXITCODE) { exit 1 }

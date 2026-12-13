@@ -68,3 +68,11 @@ jobs:
           $sum = (Get-ChildItem out/Shuttlecraft -Recurse -File -Force | Measure-Object Length -Sum).Sum
           '{0:N0} MB unpacked, each hard link counted' -f ($sum / 1MB)
           make package
+
+      - name: Keep the build for download (gh run download)
+        uses: actions/upload-artifact@v4
+        with:
+          name: shuttlecraft-${{ github.sha }}
+          path: out/Shuttlecraft-dev.7z*
+          compression-level: 0
+          retention-days: 7

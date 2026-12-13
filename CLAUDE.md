@@ -27,8 +27,10 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 - **Shuttlecraft** is the name of this distribution (the user's choice; not "PortableGit"):
   `out/Shuttlecraft` is build-extra's PortableGit with the native git, the tools from
   `packages.md` and the man pages on top. Bench label: `shuttlecraft`.
-- `make install` mirrors it to `DEST` (`D=` for short, default `A:/applications/Shuttlecraft`;
-  asks first, refuses while something runs from there). `make install-setup` adds `DEST\cmd` to
+- `make install` copies it to `DEST-<time>` and `scripts/use-version.ps1` points the junction
+  `DEST` at it (`D=` for short, default `A:/applications/Shuttlecraft`); `get-release.ps1` does the
+  same with `Shuttlecraft-<tag>`. Old versions stay. A plain `DEST` folder is renamed to
+  `-previous` the first time. Never `Remove-Item -Recurse` the junction. `make install-setup` adds `DEST\cmd` to
   the user PATH and a Windows Terminal profile fragment. `DEFENDER=1` (`-Defender`, elevated)
   also excludes `DEST` and its shells and git from Defender; `-Uninstall` removes exactly those,
   no state file (all entries are inside `DEST`). Workspace exclusions stay in the setup repo. The winget Git (`C:\Program Files\Git`)
