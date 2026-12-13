@@ -20,7 +20,7 @@
       `get-release.ps1` after unpacking
 - [x] 2.5 `Makefile`: `package` reports the smaller archive; `install` runs the step after
       robocopy
-- [ ] 2.6 Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
+- [x] 2.6 (CI run 49047846937: version, merge and link checks passed) Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
       `git merge -s recursive` on a real merge; `fsutil hardlink list` shows the links
 - [x] 2.7 Add the same check to `scripts/smoke.sh`: every `git.exe` in the tree has the same
       SHA-256 as `ucrt64\bin\git.exe`, so a stock copy cannot come back unnoticed
@@ -46,5 +46,5 @@ already links after robocopy. 2.6 needs a built tree.
       installed folder)
 - [ ] 5.3 `get-release.ps1 -Setup` against a published release that carries the script (changes the
       user PATH)
-- [ ] 5.4 `git merge` with the MSYS `usr\lib\git-core\git.exe` ends in "fatal: stash failed" with
+- [x] 5.4 (closed: that git is no longer shipped, and a real merge passes in CI) `git merge` with the MSYS `usr\lib\git-core\git.exe` ends in "fatal: stash failed" with
       and without links, on a `git init` repo with `init.templateDir=`: find out why

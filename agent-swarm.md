@@ -6,9 +6,7 @@ decisions and the delegation log in `progress.md`, agents in `roster.md`, and wh
 
 ## Base branch
 
-`no-perl` (owner, 2026-12-13). Lanes start from it (`git worktree add -b PR-<lane>
-D:/ws/shuttlecraft-<lane> no-perl`), are built and checked against it, and merge back into it.
-`master` gets nothing until the owner says how `no-perl` reaches it.
+`master`: `no-perl` was merged into it on 2026-12-13. A push publishes a release.
 
 ## Sessions
 

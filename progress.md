@@ -17,12 +17,13 @@ Ids are given here only, and never reused.
 | D6 | 2026-12-13 | `fish` stays; it does not hurt | owner |
 | D7 | 2026-12-13 | Only our git ships: every stock `git.exe` is replaced (proposal commit of 2026-11-29) | owner |
 | D8 | 2026-12-13 | The remaining tasks run against `no-perl` | owner |
+| D9 | 2026-12-13 | `no-perl` is merged into `master` and pushed; work goes on on `master` | owner |
+| D10 | 2026-12-13 | What needs a real machine is a `make verify` check the agent runs (from nvimos-ops) | owner |
 
 ## Questions for the owner
 
 | id | question | blocks |
 |---|---|---|
-| Q1 | How and when does `no-perl` reach `master`, which is what releases? | `release-proof` |
 
 Why `oha` was dropped: 1.6.0 to 1.17.0 uses `tikv-jemallocator` on Windows with gcc. Release run
 46198816717 (1.17.0): "could not find native static library `jemalloc`". `tikv-jemalloc-sys` 0.8.0

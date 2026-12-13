@@ -6,7 +6,7 @@
 - [x] 1.2 Prune what the PortableGit still brings: `tcl8.6`, `tk8.6`, `wish.exe`, `tclsh*.exe`,
       `git-gui`/`gitk` under `ucrt64\share` and `usr\share`, `cmd\git-gui.exe`, `cmd\gitk.exe`,
       `git-gui*.exe`, and their man pages
-- [ ] 1.3 (follow-up) Check nothing starts them: `git gui`, `gitk` fail with a clear "not included" rather
+- [x] 1.3 (CI run 49047846937: both say "not included") (follow-up) Check nothing starts them: `git gui`, `gitk` fail with a clear "not included" rather
       than a missing-DLL error
 
 ## 2. The tool list

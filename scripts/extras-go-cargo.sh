@@ -83,16 +83,12 @@ elif test -n "$cargo_list"; then
 	# CPU: native locally, x86-64-v3 for releases (exported by the Makefile).
 	export RUSTFLAGS="-C target-cpu=${CPU:-native}" CARGO_PROFILE_RELEASE_STRIP=true
 	for crate in $cargo_list; do
-		cargo install --locked --quiet --root "$work/cargo" "$crate" && continue
-		# A published lock file can hold a dependency that does not build here (cargo-binstall
-		# 1.30.0, socket2 0.6.6): try the newest versions instead.
-		printf '%7s %s\n' unlocked "$crate"
-		cargo install --quiet --root "$work/cargo" "$crate" || printf '%7s %s\n' failed "$crate"
+		cargo install --locked --quiet --root "$work/cargo" "$crate" || printf '%7s %s\n' failed "$crate"
 	done
 	# `cargo install --list`: "crate v1.2.3:" lines, each followed by its indented programs.
 	cargo install --list --root "$work/cargo" | while read -r first second; do
 		case $first in
-			*.exe) for c in $cargo_list; do if test "$c" = "$crate"; then put "$work/cargo/bin/$first" "$version"; fi; done ;;
+			*.exe) for c in $cargo_list; do if test "${c%@*}" = "$crate"; then put "$work/cargo/bin/$first" "$version"; fi; done ;;
 			*) crate=$first version=${second%:} ;;
 		esac
 	done

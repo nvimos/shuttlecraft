@@ -21,6 +21,8 @@ $paths = @(
     'ucrt64/lib/python3*/turtle.py', 'ucrt64/lib/python3*/lib-dynload/_tkinter*'
     # OpenEXR's Python bindings (no Python to load them)
     'ucrt64/bin/libPyImath_Python*.dll'
+    # tig comes with Git for Windows' PortableGit; left out (openspec trim-tools)
+    'usr/bin/tig.exe', 'etc/tigrc', 'usr/share/tig', 'usr/share/man/man1/tig*', 'usr/share/man/man5/tigrc*'
     # git gui, gitk, gitweb
     'cmd/git-gui.exe', 'cmd/gitk.exe'
     'ucrt64/bin/gitk', 'ucrt64/libexec/git-core/git-gui*', 'ucrt64/share/git-gui', 'ucrt64/share/gitk', 'ucrt64/share/gitweb'
@@ -69,7 +71,7 @@ foreach ($dir in 'usr/bin', 'usr/lib/git-core', 'usr/libexec/git-core', 'ucrt64/
 
 $list = Join-Path $dest 'etc/package-versions.txt'
 if (Test-Path -LiteralPath $list) {
-    $gone = '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|git-gui|git-credential-manager|mintty|expect|parallel|cloc|perl(-\S+)?) '
+    $gone = '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|git-gui|git-credential-manager|mintty|expect|parallel|cloc|tig|perl(-\S+)?) '
     Set-Content -LiteralPath $list -Value @(Get-Content -LiteralPath $list | Where-Object { $_ -notmatch $gone })
 }
 

@@ -4,7 +4,9 @@ Not in pacman, so `make extras-go-cargo` builds them from source in the SDK and 
 programs into the PortableGit. Explanations are in `packages.readme.md`.
 
 - go: one `go install` path per line (`module/path@version`).
-- cargo: one crate name per line (the crate, not the command: `typos-cli` gives `typos`).
+- cargo: one crate name per line (the crate, not the command: `typos-cli` gives `typos`),
+  `name@version` to pin one. `cargo-binstall` is pinned: 1.30.0 locks `socket2` 0.6.6, which does
+  not build here (2026-12-13).
 
 ## go
 
@@ -37,5 +39,5 @@ programs into the PortableGit. Explanations are in `packages.readme.md`.
   taplo-cli
   htmlq
   websocat
-  cargo-binstall
+  cargo-binstall@1.29.0
 ```
