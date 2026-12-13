@@ -187,6 +187,9 @@ SMOKE_VERSION ?= $(patsubst v%,%,$(GIT_REF))
 smoke: ## smoke-test out/Shuttlecraft (SMOKE_DIR= for another): DLLs, tools, git, man pages, login shell
 	& '$(SMOKE_DIR)/bin/bash.exe' -l '$(CURDIR)/scripts/smoke.sh' $(SMOKE_VERSION)
 
+verify: ## checks that need a real machine, in throwaway folders (case=name); keeps a report in results/verify/
+	pwsh.exe -NoProfile -File '$(CURDIR)/scripts/verify.ps1' -Case '$(or $(case),*)' -Tree '$(SHUTTLE)'
+
 ##@ install
 
 install: ## copy out/Shuttlecraft to DEST-<time> and point the DEST junction at it (D= for short; default A:/applications/Shuttlecraft)

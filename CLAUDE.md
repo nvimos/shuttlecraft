@@ -103,6 +103,18 @@ the failure. `timeout` needs `--foreground`, or Ctrl-C does not reach git.
 `make bump`. A new patch or build step has to reach all of: the Makefile, `scripts/bump.sh`,
 `bump.yml`'s messages and the release notes in `release.yml`.
 
+## Verify checks
+
+Adopted from `~/ws/nvimos-ops` (owner, 2026-12-13): what needs a real machine is a scripted check,
+not a task left for the owner. `make verify [case=name]` runs `scripts/verify/<name>.ps1`, each in
+its own throwaway folder, and keeps `results/verify/<branch>/report-<n>.md` (tracked, never
+overwritten). The agent runs them and ticks a box only for what a `passed` line covered; `skipped`
+says why the rest is open. A new thing to verify is a new file there. A check that touches real
+user state (the user PATH) puts it back in a `finally`.
+
+`make git` skips a patch that is already applied, so a changed patch fails on a used SDK tree:
+`git checkout HEAD -- <its files>` in `usr/src/git` first.
+
 ## Build choices
 
 - `OPTFLAGS = -O2 -march=native -mtune=native -pipe`, written by `flags` into `config.mak` and the
