@@ -26,9 +26,6 @@ about are here.
 
 - `delta`: pager for git diffs. Set it as `core.pager`; `git diff`, `log -p` and `show` get syntax
   highlighting, word-level change marks, line numbers and optional side-by-side view.
-- `tig`: text-mode git browser. Scroll the log, open a commit's diff, stage hunks
-  (`tig status`). Lighter than `lazygit`, which is a full UI for doing things (rebase, branches,
-  push).
 - `tokei`, `scc`: count lines of code per language (code, comments, blanks). One is
   enough.
   - `tokei` (Rust): fast, clean output.
@@ -50,9 +47,6 @@ about are here.
   Package: `mingw-w64-ucrt-x86_64-psmux`.
 - `tmate`: msys, 0.5 MB. tmux fork for sharing a terminal session over the internet (pair
   programming): start it, send the printed SSH link, the other side joins your session.
-- `mosh`: msys, 0.7 MB. Mobile shell: SSH replacement that survives disconnects, sleep and
-  network changes, with local echo on slow links. Needs mosh on the server too; usually paired
-  with tmux there. Pulls in perl, protobuf and openssh.
 - Not in pacman: `zellij` (modern Rust multiplexer, no native Windows build), `screen`, `dtach`,
   `abduco`. `wezterm` is (ucrt64, 155 MB, terminal emulator with a built-in multiplexer, 2024
   snapshot), but it's too heavy for the PortableGit; install it with winget if wanted.
@@ -169,10 +163,6 @@ Git:
   tree-sitter (60+ languages) and compares syntax, not lines, so reformatting, moved braces and
   re-wrapping don't show as changes, and it shows the real edits side by side. Use it with
   `git -c diff.external=difft diff` or as `git difftool`. Big because of the grammars.
-- `git-crypt` (msys, 0.2 MB, gnupg): encrypts chosen files in a git repo (picked in
-  `.gitattributes`, e.g. `secrets.env filter=git-crypt`). They are stored encrypted in the repo
-  and on the remote, and decrypted in the working copy for whoever has the key
-  (`git-crypt unlock`). The rest of the repo stays normal.
 
 Search and data:
 
@@ -353,5 +343,4 @@ source, and only the programs are copied into the PortableGit.
 - `parallel` (and moreutils' `parallel`): not wanted. `xargs -P` covers it.
 - `expect`: needs Tcl, and nothing in this repo uses it.
 - `cloc`: pulls `perl-parallel-forkmanager`; `tokei` and `scc` do the job.
-- Perl stays: `ack`, `tig`, `git-crypt`, `fish` and `mosh` are used from the terminal, and
-  `NO_PERL` would cost `git send-email` and `git svn`.
+- No Perl: see [packages.perl.md](packages.perl.md).

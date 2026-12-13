@@ -1,0 +1,7 @@
+[
+  {
+    "case": "defender",
+    "result": "skipped",
+    "what": "not elevated: run make verify case=defender as admin"
+  }
+]

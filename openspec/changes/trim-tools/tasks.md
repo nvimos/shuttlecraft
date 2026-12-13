@@ -6,7 +6,7 @@
 - [x] 1.2 Prune what the PortableGit still brings: `tcl8.6`, `tk8.6`, `wish.exe`, `tclsh*.exe`,
       `git-gui`/`gitk` under `ucrt64\share` and `usr\share`, `cmd\git-gui.exe`, `cmd\gitk.exe`,
       `git-gui*.exe`, and their man pages
-- [ ] 1.3 (follow-up) Check nothing starts them: `git gui`, `gitk` fail with a clear "not included" rather
+- [x] 1.3 (CI run 49047846937: both say "not included") (follow-up) Check nothing starts them: `git gui`, `gitk` fail with a clear "not included" rather
       than a missing-DLL error
 
 ## 2. The tool list
@@ -15,7 +15,7 @@
       `packages.md`; `fish` stays (2026-12-13: it does not hurt, and it runs without Perl). The
       Perl part is on the `no-perl` branch
       (was: all eight, decided: no Perl in the distribution)
-- [ ] 2.2 In `packages.readme.md`, record each removal with that one reason, not eight different
+- [x] 2.2 In `packages.readme.md`, record each removal with that one reason, not eight different
       ones
 - [ ] 2.3 Confirm `NO_PERL` (Git's own Perl scripts go too, ~70 MB), and if yes, drop the
       `perl-*` dependencies the msys `git` package brings
@@ -56,3 +56,9 @@
       `prune.ps1` was only run on a copy of the installed GUI files
 - [ ] Check the `extras.sh` closure guard with the real pacman database
 - [ ] HTTPS clone with a password through `wincred`; ssh passphrase prompt in the terminal
+
+## Later: no Perl (2026-12-12)
+
+Reverses the "Perl stays" decision: see packages.perl.md.
+
+- [ ] 4.1 Full build and smoke: `man git`, `fish`, `git add -p`, `err 5` work without Perl

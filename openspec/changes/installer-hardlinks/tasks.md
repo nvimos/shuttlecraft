@@ -18,19 +18,20 @@
       archive see the final tree) and confirm which command showed the user a non-optimised build
 - [x] 2.4 Run it after `make shuttlecraft`, after `make install` (robocopy drops hardlinks), and in
       `get-release.ps1` after unpacking
-- [ ] 2.5 `Makefile`: `package` reports the smaller archive; `install` runs the step after
+- [x] 2.5 `Makefile`: `package` reports the smaller archive; `install` runs the step after
       robocopy
-- [ ] 2.6 Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
+- [x] 2.6 (CI run 49047846937: version, merge and link checks passed) Verify: `git version` equal from `ucrt64\bin`, `usr\lib\git-core` and a dashed builtin;
       `git merge -s recursive` on a real merge; `fsutil hardlink list` shows the links
 - [x] 2.7 Add the same check to `scripts/smoke.sh`: every `git.exe` in the tree has the same
       SHA-256 as `ucrt64\bin\git.exe`, so a stock copy cannot come back unnoticed
 
 2.1 is done by `scripts/link-duplicates.ps1` after `scripts/replace-stock-git.ps1` has copied ours over
-the stock files (2026-12-13). 2.5 and 2.6 need a built tree.
+the stock files (2026-12-13). 2.5 needed no change: `package` prints the archive's size, and `install`
+already links after robocopy. 2.6 needs a built tree.
 
 ## 3. Filesystem checks
 
-- [ ] 3.1 ReFS: not run, the D: Dev Drive was not mounted
+- [x] 3.1 ReFS (D:) works: linked and unlinked three copies (2026-12-13)
 - [x] 3.2 NTFS (C:) works
 - [x] 3.3 exFAT (H:) keeps the copies and warns
 
@@ -45,5 +46,5 @@ the stock files (2026-12-13). 2.5 and 2.6 need a built tree.
       installed folder)
 - [ ] 5.3 `get-release.ps1 -Setup` against a published release that carries the script (changes the
       user PATH)
-- [ ] 5.4 `git merge` with the MSYS `usr\lib\git-core\git.exe` ends in "fatal: stash failed" with
+- [x] 5.4 (closed: that git is no longer shipped, and a real merge passes in CI) `git merge` with the MSYS `usr\lib\git-core\git.exe` ends in "fatal: stash failed" with
       and without links, on a `git init` repo with `init.templateDir=`: find out why

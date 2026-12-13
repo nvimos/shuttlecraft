@@ -14,7 +14,7 @@ packages.readme.md, "Not included".
   pv
   zip
   unzip
-  p7zip
+  mingw-w64-ucrt-x86_64-7zip
   imagemagick
   yq
   procps-ng
@@ -27,7 +27,6 @@ packages.readme.md, "Not included".
 ```
   ripgrep
   ripgrep-all
-  ack
   fzf
   jaq
   bat
@@ -55,9 +54,7 @@ packages.readme.md, "Not included".
   difftastic
   lazygit
   gitui
-  tig
   jj
-  git-crypt
   shfmt
   ctags
   tokei
@@ -85,7 +82,6 @@ packages.readme.md, "Not included".
   tmux
   psmux
   tmate
-  mosh
   zoxide
   atuin
   rlwrap

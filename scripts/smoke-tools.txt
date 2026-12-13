@@ -20,7 +20,6 @@ ps --version
 vim --version
 nvim --version
 rg --version
-ack --version
 fzf --version
 jaq --version
 bat --version
@@ -43,7 +42,6 @@ delta --version
 difft --version
 lazygit --version
 gitui --version
-tig --version
 jj --version
 shfmt --version
 ctags --version

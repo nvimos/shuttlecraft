@@ -1,0 +1,27 @@
+[
+  {
+    "case": "install-setup",
+    "result": "passed",
+    "what": "install adds DEST\\cmd to the user PATH"
+  },
+  {
+    "case": "install-setup",
+    "result": "passed",
+    "what": "install writes the Terminal profile"
+  },
+  {
+    "case": "install-setup",
+    "result": "failed",
+    "what": "the user PATH text differs after uninstall"
+  },
+  {
+    "case": "install-setup",
+    "result": "failed",
+    "what": "the user PATH was ExpandString, now String"
+  },
+  {
+    "case": "install-setup",
+    "result": "passed",
+    "what": "uninstall removes the Terminal profile"
+  }
+]

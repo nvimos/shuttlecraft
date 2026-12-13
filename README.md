@@ -31,7 +31,7 @@ one is in `packages.readme.md`.
 | `zoxide` | frecent dirs | `cd foo` jumps to the dir you mean |
 | `eza`, `bat` | `ls`, `cat` | the `ls`/`ll`/`cat` aliases |
 | `jq`, `yq`, `mlr` | JSON, YAML, CSV | pipes on structured data |
-| `lazygit`, `tig`, `gitui` | git UIs | staging, history |
+| `lazygit`, `gitui` | git UIs | staging, history |
 | `gh`, `glab` | GitHub, GitLab CLIs | PRs, CI runs |
 | `tmux`, `zsh`, `fish` | multiplexer, shells | for those who want them |
 | `nvim`, `vim`, `micro` | editors | |
@@ -77,7 +77,8 @@ unalias cat                                 # drop one alias, in ~/.bashrc
 
 Built on the official Git for Windows SDK and its PortableGit layout: `bin\bash.exe` and
 `cmd\git.exe` work as usual. No GUI (`git gui`, `gitk`, mintty, Git Credential Manager): see
-"Not included" in packages.readme.md.
+"Not included" in packages.readme.md. No Perl either: no `git send-email`, `git svn`,
+`git cvs*`, `ack` or `mosh`: see `packages.perl.md`.
 
 ## Install a release
 
@@ -94,16 +95,20 @@ pwsh C:\Tools\Shuttlecraft\install-setup.ps1           # user PATH + Windows Ter
 winget uninstall --id Git.Git -e   # if installed: the machine PATH wins over the user PATH
 ```
 
-`~/.gitconfig`, SSH keys and saved credentials are not touched. To update, close every Git
-Bash and run `pwsh C:\Tools\Shuttlecraft\get-release.ps1 -Dest C:\Tools` (it unpacks over the
-old folder). By hand: the `.7z` and `.sha256` are on the releases page, and
+`~/.gitconfig`, SSH keys and saved credentials are not touched. To update, run
+`pwsh C:\Tools\Shuttlecraft\get-release.ps1 -Dest C:\Tools` and restart your terminals. Each
+version unpacks into its own `C:\Tools\Shuttlecraft-<tag>`, and `C:\Tools\Shuttlecraft` is a
+junction to the current one; `use-version.ps1 -Link ... -Target ...` switches back. The first
+update of a plain folder renames it to `Shuttlecraft-previous`, so close every Git Bash for
+that one. By hand: the `.7z` and `.sha256` are on the releases page, and
 `gh attestation verify Shuttlecraft-<tag>.7z --repo nvimos/shuttlecraft` checks which build made it.
 
 Uninstall:
 
 ```powershell
 pwsh C:\Tools\Shuttlecraft\install-setup.ps1 -Uninstall   # PATH entry, Terminal profile; as admin also Defender exclusions
-Remove-Item -Recurse -Force C:\Tools\Shuttlecraft          # everything else lives in the folder
+[IO.Directory]::Delete('C:\Tools\Shuttlecraft')            # the junction only
+Remove-Item -Recurse -Force C:\Tools\Shuttlecraft-*        # the versions; all else lives in them
 ```
 
 ## Windows notes

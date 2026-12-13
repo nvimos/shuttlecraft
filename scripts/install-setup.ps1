@@ -60,14 +60,21 @@ if (-not $Uninstall) {
 }
 
 # User PATH: the change as + / - lines, then write it.
-$path = [Environment]::GetEnvironmentVariable('Path', 'User')
-$parts = @($path -split ';' | Where-Object { $_ })
+# Read and write the registry value as it is: [Environment] would expand %VARIABLES% in it and
+# store the result as a plain string.
+$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+$path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+$kind = if ($null -ne $key.GetValue('Path')) { $key.GetValueKind('Path') } else { 'ExpandString' }
+# Empty entries (a trailing ;) are kept, so that uninstall gives back the same text.
+$parts = @(if ($path) { $path -split ';' })
 $new = if ($Uninstall) { @($parts | Where-Object { $_.TrimEnd('\') -ne $cmd }) } elseif ($cmd -in $parts) { $parts } else { $parts + $cmd }
 if ($new.Count -ne $parts.Count) {
     $parts | Where-Object { $_ -notin $new } | ForEach-Object { 'user PATH - {0}' -f $_ }
     $new | Where-Object { $_ -notin $parts } | ForEach-Object { 'user PATH + {0}' -f $_ }
     if ($PSCmdlet.ShouldProcess('user PATH', $(if ($Uninstall) { "remove $cmd" } else { "add $cmd" }))) {
-        [Environment]::SetEnvironmentVariable('Path', ($new -join ';'), 'User')
+        $key.SetValue('Path', ($new -join ';'), $kind)
+        # Removing a variable that is not there tells running programs the environment changed.
+        [Environment]::SetEnvironmentVariable('SHUTTLECRAFT_SETUP', $null, 'User')
         if ($Uninstall) { ' removed {0} from the user PATH' -f $cmd } else { '   added {0} to the user PATH' -f $cmd }
     }
 }

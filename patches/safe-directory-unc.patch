@@ -58,3 +58,21 @@ index a8ac9495b3..c69687b4a1 100644
  			normalized = real_pathdup(allowed, 0);
  			if (!normalized)
  				goto next;
+diff --git a/t/t0033-safe-directory.sh b/t/t0033-safe-directory.sh
+index e103fe7109..de18e163a1 100755
+--- a/t/t0033-safe-directory.sh
++++ b/t/t0033-safe-directory.sh
+@@ -296,4 +296,13 @@ test_expect_success 'safe.directory set to asterisk' '
+ 	git -C repository/.git/refs for-each-ref
+ '
+ 
++test_expect_success MINGW 'UNC entry for another host does not hide a later entry' '
++	test_when_finished "git config --global --unset-all safe.directory" &&
++	git init unc-repo &&
++	git config --global --replace-all safe.directory //unreachable.invalid/share &&
++	test_must_fail git -C unc-repo rev-parse --git-dir &&
++	git config --global --add safe.directory "$(pwd)/unc-repo" &&
++	git -C unc-repo rev-parse --git-dir
++'
++
+ test_done

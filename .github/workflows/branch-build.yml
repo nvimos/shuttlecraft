@@ -1,0 +1,78 @@
+# Build and smoke-test a branch without publishing anything (release.yml only builds master).
+name: branch-build
+
+on:
+  push:
+    branches: [no-perl]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CPU: x86-64-v3
+      SRC_REPOS: git build-extra
+    steps:
+      - name: Git long paths (the SDK has deep paths)
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v5
+
+      - name: GNU make for Windows
+        run: choco install make --no-progress -y
+
+      - name: Git for Windows SDK (shallow clone, ~1.3 GB)
+        run: make sdk
+
+      - name: Sources (git at GIT_REF, build-extra)
+        run: make src
+
+      - name: Go and Rust toolchains (into the SDK only)
+        run: make go-cargo-deps
+
+      - name: Cache go and cargo builds
+        uses: actions/cache@v4
+        with:
+          path: out/go-cargo
+          key: go-cargo-${{ env.CPU }}-${{ hashFiles('packages.go-cargo.md') }}
+          restore-keys: go-cargo-${{ env.CPU }}-
+
+      - name: Build git
+        run: make flags git
+
+      - name: safe.directory tests (patches/safe-directory-unc.patch)
+        timeout-minutes: 15
+        run: |
+          $env:MSYSTEM = 'UCRT64'
+          & "$env:GITHUB_WORKSPACE/../git-sdk-64/usr/bin/bash.exe" -lc 'cd /usr/src/git/t && ./t0033-safe-directory.sh -v -i'
+
+      - name: Build Shuttlecraft
+        run: make shuttlecraft
+
+      - name: Smoke tests
+        run: make smoke
+
+      - name: Sizes (trim-tools 3.3)
+        run: |
+          $sum = (Get-ChildItem out/Shuttlecraft -Recurse -File -Force | Measure-Object Length -Sum).Sum
+          '{0:N0} MB unpacked, each hard link counted' -f ($sum / 1MB)
+          make package
+
+      - name: Keep the build for download (gh run download)
+        uses: actions/upload-artifact@v4
+        with:
+          name: shuttlecraft-${{ github.sha }}
+          path: out/Shuttlecraft-dev.7z*
+          compression-level: 0
+          retention-days: 7

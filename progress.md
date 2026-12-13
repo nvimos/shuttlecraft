@@ -16,6 +16,9 @@ Ids are given here only, and never reused.
 | D5 | 2026-12-13 | New git versions: `bump.yml` only pushes a `bump/<tag>` branch, with the default token; it is merged by hand | owner |
 | D6 | 2026-12-13 | `fish` stays; it does not hurt | owner |
 | D7 | 2026-12-13 | Only our git ships: every stock `git.exe` is replaced (proposal commit of 2026-11-29) | owner |
+| D8 | 2026-12-13 | The remaining tasks run against `no-perl` | owner |
+| D9 | 2026-12-13 | `no-perl` is merged into `master` and pushed; work goes on on `master` | owner |
+| D10 | 2026-12-13 | What needs a real machine is a `make verify` check the agent runs (from nvimos-ops) | owner |
 
 ## Questions for the owner
 
@@ -45,8 +48,9 @@ jemalloc on Unix only. Read from the published crates, no build tried.
 
 ## Next
 
-1. `no-perl`: finish its build, merge `master` into it, drop `tig` and `git-crypt`.
-2. Build and smoke `master` locally; push only if it passes (the push publishes a release).
+1. `no-perl` (rebased on `master` 2026-12-13): finish build and smoke, then drop `tig` and
+   `git-crypt`.
+2. Lanes `small-edits` and `unc-test`, then `hardlink-checks` and `trim-checks` (build slot).
 
 ## Delegation log
 

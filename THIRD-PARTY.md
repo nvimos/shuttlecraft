@@ -9,7 +9,7 @@ own MIT license (LICENSE) only covers the build scripts.
 | mimalloc (inside git.exe) | MIT | https://github.com/microsoft/mimalloc (vendored in `compat/mimalloc` by the patch) |
 | MSYS2 runtime (msys-2.0.dll, Cygwin-based) | LGPL-3.0 with exceptions, parts GPL | https://github.com/git-for-windows/msys2-runtime |
 | Git for Windows packaging (wrappers, PortableGit layout) | GPL-2.0 | https://github.com/git-for-windows/build-extra |
-| MSYS2 and Git for Windows packages (bash, coreutils, perl, vim, ...) | per package, mostly GPL, LGPL, MIT, BSD | MSYS2: https://repo.msys2.org/sources/ and https://github.com/msys2/MSYS2-packages, https://github.com/msys2/MINGW-packages; Git for Windows: https://github.com/git-for-windows/MSYS2-packages, https://github.com/git-for-windows/MINGW-packages |
+| MSYS2 and Git for Windows packages (bash, coreutils, vim, ...) | per package, mostly GPL, LGPL, MIT, BSD | MSYS2: https://repo.msys2.org/sources/ and https://github.com/msys2/MSYS2-packages, https://github.com/msys2/MINGW-packages; Git for Windows: https://github.com/git-for-windows/MSYS2-packages, https://github.com/git-for-windows/MINGW-packages |
 | Tools built with go and cargo (glow, xh, ...) | per tool, mostly MIT, Apache-2.0, BSD, MPL-2.0 | the module or crate named in `etc/go-cargo-versions.txt` |
 
 - The exact package versions in a release are listed in `etc/package-versions.txt` and

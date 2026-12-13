@@ -20,5 +20,7 @@
 
 ## 4. Verify and document
 
-- [ ] 4.1 Run install, then `-Uninstall`; user PATH and Fragments match the state before (not run here: it changes the user PATH; only `-WhatIf` was run. smoke.yml does the round trip on a clean runner after a release)
+- [x] 4.1 Run install, then `-Uninstall`; user PATH and Fragments match the state before
+      (2026-12-13, `make verify case=install-setup`, report-4; it found and we fixed that the PATH
+      was rewritten expanded, as a plain string, without its trailing `;`)
 - [x] 4.2 README: Uninstall section (`install-setup.ps1 -Uninstall`, then delete the folder)

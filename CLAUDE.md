@@ -27,8 +27,10 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 - **Shuttlecraft** is the name of this distribution (the user's choice; not "PortableGit"):
   `out/Shuttlecraft` is build-extra's PortableGit with the native git, the tools from
   `packages.md` and the man pages on top. Bench label: `shuttlecraft`.
-- `make install` mirrors it to `DEST` (`D=` for short, default `A:/applications/Shuttlecraft`;
-  asks first, refuses while something runs from there). `make install-setup` adds `DEST\cmd` to
+- `make install` copies it to `DEST-<time>` and `scripts/use-version.ps1` points the junction
+  `DEST` at it (`D=` for short, default `A:/applications/Shuttlecraft`); `get-release.ps1` does the
+  same with `Shuttlecraft-<tag>`. Old versions stay. A plain `DEST` folder is renamed to
+  `-previous` the first time. Never `Remove-Item -Recurse` the junction. `make install-setup` adds `DEST\cmd` to
   the user PATH and a Windows Terminal profile fragment. `DEFENDER=1` (`-Defender`, elevated)
   also excludes `DEST` and its shells and git from Defender; `-Uninstall` removes exactly those,
   no state file (all entries are inside `DEST`). Workspace exclusions stay in the setup repo. The winget Git (`C:\Program Files\Git`)
@@ -101,6 +103,18 @@ the failure. `timeout` needs `--foreground`, or Ctrl-C does not reach git.
 `make bump`. A new patch or build step has to reach all of: the Makefile, `scripts/bump.sh`,
 `bump.yml`'s messages and the release notes in `release.yml`.
 
+## Verify checks
+
+Adopted from `~/ws/nvimos-ops` (owner, 2026-12-13): what needs a real machine is a scripted check,
+not a task left for the owner. `make verify [case=name]` runs `scripts/verify/<name>.ps1`, each in
+its own throwaway folder, and keeps `results/verify/<branch>/report-<n>.md` (tracked, never
+overwritten). The agent runs them and ticks a box only for what a `passed` line covered; `skipped`
+says why the rest is open. A new thing to verify is a new file there. A check that touches real
+user state (the user PATH) puts it back in a `finally`.
+
+`make git` skips a patch that is already applied, so a changed patch fails on a used SDK tree:
+`git checkout HEAD -- <its files>` in `usr/src/git` first.
+
 ## Build choices
 
 - `OPTFLAGS = -O2 -march=native -mtune=native -pipe`, written by `flags` into `config.mak` and the
@@ -108,8 +122,10 @@ the failure. `timeout` needs `--foreground`, or Ctrl-C does not reach git.
 - No GUI: `NO_TCLTK = YesPlease` for git, and `scripts/prune.ps1` (end of `make shuttlecraft`)
   removes what the PortableGit and the packages still bring (Tcl/Tk, git gui, gitk, GCM, mintty,
   `git-bash.exe`) and sets `credential.helper=wincred`. Perl stays on `master` (see the `no-perl`
-  branch); `fish` stays on both. `extras.sh` leaves tcl/tk out
+  branch); `fish` stays on both. `extras.sh` leaves tcl/tk and perl out
   of the dependency closure and fails if GNU parallel is in it.
+- No Perl: `NO_PERL = YesPlease`, and `prune.ps1` removes perl, its libraries, scripts with a perl
+  shebang and their `package-versions.txt` lines. What that costs: `packages.perl.md`.
 - `NO_GETTEXT = YesPlease`: English only, no translations, no `libintl-8.dll` at start-up. The user
   only uses English. Not yet in the measured native build: rebuild with `make flags git portable`.
 - `NO_RUST = YesPlease`: git's Rust parts (varint, hash, csum_file, loose, optional sha1dc) are
