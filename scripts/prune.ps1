@@ -19,6 +19,8 @@ $paths = @(
     'usr/bin/libtcl8*.dll', 'usr/bin/libtk8*.dll', 'usr/bin/tclsh*.exe', 'usr/bin/expect*', 'usr/lib/tcl8*', 'usr/lib/tk8*'
     'ucrt64/lib/python3*/tkinter', 'ucrt64/lib/python3*/idlelib', 'ucrt64/lib/python3*/turtledemo'
     'ucrt64/lib/python3*/turtle.py', 'ucrt64/lib/python3*/lib-dynload/_tkinter*'
+    # OpenEXR's Python bindings (no Python to load them)
+    'ucrt64/bin/libPyImath_Python*.dll'
     # git gui, gitk, gitweb
     'cmd/git-gui.exe', 'cmd/gitk.exe'
     'ucrt64/bin/gitk', 'ucrt64/libexec/git-core/git-gui*', 'ucrt64/share/git-gui', 'ucrt64/share/gitk', 'ucrt64/share/gitweb'

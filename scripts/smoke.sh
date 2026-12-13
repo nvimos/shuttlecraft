@@ -66,23 +66,25 @@ git -c help.autocorrect=0 gui 2>&1 | grep -q "'gui' is not a git command" && pas
 command -v gitk >/dev/null && fail "gitk found: $(command -v gitk)" || pass 'gitk not included'
 
 # Our git from its other names: the same version, a real merge, hard links.
-[[ $(/usr/bin/git.exe version) == "$(/ucrt64/bin/git.exe version)" ]] && pass 'usr/bin git version' ||
-	fail "usr/bin git version: $(/usr/bin/git.exe version 2>&1 | head -1)"
+# Without Perl there is no MSYS git package, so usr/bin may hold no git at all.
+[[ ! -e /usr/bin/git.exe || $(/usr/bin/git.exe version) == "$(/ucrt64/bin/git.exe version)" ]] &&
+	pass 'usr/bin git version' || fail "usr/bin git version: $(/usr/bin/git.exe version 2>&1 | head -1)"
 (
 	cd "$work/repo" && git switch -qc side && echo b > b.txt && git add b.txt && git commit -qm side &&
 	git switch -q main && echo c > c.txt && git add c.txt && git commit -qm main &&
-	/usr/bin/git.exe merge -q -s recursive --no-edit side && test -f b.txt
+	git merge -q -s recursive --no-edit side && test -f b.txt
 ) && pass 'git merge' || fail 'git merge -s recursive'
 links=$(stat -c %h /ucrt64/bin/git.exe)
 (( links > 1 )) && pass "git.exe hard links ($links)" || fail 'git.exe is not hard linked'
 
 # No Perl (packages.perl.md).
 [[ ! -e /usr/bin/perl.exe && ! -e /usr/bin/ack && ! -e /usr/bin/vendor_perl/ack && ! -d /usr/lib/perl5 && ! -d /usr/share/perl5 ]] && pass 'no Perl' || fail 'Perl is shipped'
-if grep -qE '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc|tig|git-crypt|ack|mosh) ' /etc/package-versions.txt; then fail 'left-out package listed'; else pass 'no left-out packages'; fi
+listed=$(grep -E '^(mingw-w64-ucrt-x86_64-)?(tcl|tk|expect|parallel|cloc|tig|git-crypt|ack|mosh) ' /etc/package-versions.txt)
+[[ -z $listed ]] && pass 'no left-out packages' || fail "left-out package listed: $(tr '\n' ' ' <<< "$listed")"
 
 # Only our git: no git.exe in the tree may be the SDK's (scripts/replace-stock-git.ps1).
 ours=$(sha256sum < /ucrt64/bin/git.exe)
-stock=$(for f in $(find /usr /ucrt64 -name git.exe) /usr/lib/git-core/git-add.exe; do [[ $(sha256sum < "$f") == "$ours" ]] || echo "$f"; done)
+stock=$(for f in $(find /usr /ucrt64 -name git.exe; ls /usr/lib/git-core/git-add.exe 2>/dev/null); do [[ $(sha256sum < "$f") == "$ours" ]] || echo "$f"; done)
 [[ -z $stock ]] && pass 'every git.exe is ours' || fail "not our git: $(tr '\n' ' ' <<< "$stock")"
 
 # man: pages render, git help uses them, no section 3.

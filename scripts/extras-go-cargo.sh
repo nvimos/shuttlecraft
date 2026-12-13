@@ -38,6 +38,18 @@ put() {
 	done
 }
 
+# pinned <module[/vN]/cmd/name@version> <exe>: build from a throwaway module. `go install` also asks
+# about the module's newest version, and fails when the proxy cannot pack that one (miller 6.24.0).
+# The pinned version is still verified against the checksum database.
+pinned() {
+	local pkg=${1%@*} version=${1#*@} module dir=$work/go/pinned
+	[[ $version != latest && $pkg =~ ^(.*/v[0-9]+)/ ]] || return 1
+	module=${BASH_REMATCH[1]}
+	rm -rf "$dir" && mkdir -p "$dir" || return 1
+	(cd "$dir" && go mod init pinned && go mod edit -require="$module@$version" &&
+		go build -mod=mod -ldflags='-s -w' -o "$(cygpath -m "$2")" "$pkg")
+}
+
 # Go: static (no cgo), stripped, for this CPU's level (i7-8550U = x86-64-v3). GOTOOLCHAIN=local:
 # never download another Go; a module that needs a newer one fails instead.
 go_list=$(block go)
@@ -53,6 +65,8 @@ elif test -n "$go_list"; then
 		name=${name##*/}
 		if go install -ldflags='-s -w' "$path"; then
 			put "$GOBIN/$name.exe" "$(go version -m "$GOBIN/$name.exe" | awk '$1 == "mod" { print $3; exit }')"
+		elif pinned "$path" "$GOBIN/$name.exe"; then
+			put "$GOBIN/$name.exe" "${path#*@}"
 		else
 			printf '%7s %s\n' failed "$path"
 		fi
@@ -69,7 +83,11 @@ elif test -n "$cargo_list"; then
 	# CPU: native locally, x86-64-v3 for releases (exported by the Makefile).
 	export RUSTFLAGS="-C target-cpu=${CPU:-native}" CARGO_PROFILE_RELEASE_STRIP=true
 	for crate in $cargo_list; do
-		cargo install --locked --quiet --root "$work/cargo" "$crate" || printf '%7s %s\n' failed "$crate"
+		cargo install --locked --quiet --root "$work/cargo" "$crate" && continue
+		# A published lock file can hold a dependency that does not build here (cargo-binstall
+		# 1.30.0, socket2 0.6.6): try the newest versions instead.
+		printf '%7s %s\n' unlocked "$crate"
+		cargo install --quiet --root "$work/cargo" "$crate" || printf '%7s %s\n' failed "$crate"
 	done
 	# `cargo install --list`: "crate v1.2.3:" lines, each followed by its indented programs.
 	cargo install --list --root "$work/cargo" | while read -r first second; do

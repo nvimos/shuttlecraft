@@ -14,7 +14,7 @@ packages.readme.md, "Not included".
   pv
   zip
   unzip
-  p7zip
+  mingw-w64-ucrt-x86_64-7zip
   imagemagick
   yq
   procps-ng
