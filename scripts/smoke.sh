@@ -60,10 +60,13 @@ gui=$(cd / && ls -d git-bash.exe cmd/git-gui.exe cmd/gitk.exe usr/bin/mintty.exe
 	ucrt64/bin/git-{askpass,askyesno,credential-manager}.exe 2>/dev/null)
 [[ -z $gui ]] && pass 'no GUI files' || fail "GUI files: $(tr '\n' ' ' <<< "$gui")"
 
-# What is left out says so, instead of failing on a missing DLL.
-git -c help.autocorrect=0 gui 2>&1 | grep -q "'gui' is not a git command" && pass 'git gui not included' ||
-	fail "git gui: $(git -c help.autocorrect=0 gui 2>&1 | head -1)"
-command -v gitk >/dev/null && fail "gitk found: $(command -v gitk)" || pass 'gitk not included'
+# What is left out says so, instead of failing on a missing DLL. Only Shuttlecraft's own folders are
+# searched: git also runs a `git-gui` it finds on PATH, and an installed Git for Windows has one.
+# If git-gui is shipped after all, it opens a window and waits: hence the timeout.
+own=/usr/local/bin:/ucrt64/bin:/usr/bin:/cmd
+gui=$(PATH=$own timeout --foreground 15 git -c help.autocorrect=0 gui 2>&1 | head -1)
+[[ $gui == *"'gui' is not a git command"* ]] && pass 'git gui not included' || fail "git gui: $gui"
+gitk=$(PATH=$own; command -v gitk) && fail "gitk found: $gitk" || pass 'gitk not included'
 
 # Our git from its other names: the same version, a real merge, hard links.
 # Without Perl there is no MSYS git package, so usr/bin may hold no git at all.
