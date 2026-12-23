@@ -1,0 +1,31 @@
+setup: do not resolve allowlist entries on other network hosts
+
+Every `safe.directory` entry is resolved with real_pathdup() before it is
+compared with the repository's path. When an entry names a network share
+whose host cannot be reached, such as
+
+	[safe]
+		directory = //build-server/projects
+
+Windows waits for the connection to time out. This happens for every Git
+command in every repository that is not owned by the current user, also
+when that repository is on a local disk. A shell prompt that runs Git a
+few times then appears to hang.
+
+An entry on one host cannot match a repository on another host or on a
+local disk, so skip it without touching the network. The repository's
+path is already resolved at this point, and therefore the host names can
+be compared directly. Entries on the same host, and those with a `//?/`
+or `//./` prefix, are resolved as before.
+
+One case changes: an entry that names a symbolic link on a network share
+no longer matches if the link leads to a repository on another host or on
+a local disk. Adding the resolved path still works.
+
+With one entry on an unreachable host, `git rev-parse --git-dir` in a
+local repository owned by someone else took 23 seconds before this change
+and less than one second after it.
+
+`uploadpack.lazyFetchTrusted` uses the same function and benefits as well.
+
+Co-Authored-By: agent <agent@it-agent.no>

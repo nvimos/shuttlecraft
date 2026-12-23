@@ -1,0 +1,100 @@
+diff --git a/setup.c b/setup.c
+index a7ae69ff11..c955ac843c 100644
+--- a/setup.c
++++ b/setup.c
+@@ -1391,6 +1391,32 @@ static int canonicalize_ceiling_entry(struct string_list_item *item,
+ 	}
+ }
+ 
++/*
++ * An entry on a network share (//host/...) can only match a path on that
++ * host. Resolving it for any other path has to wait for the network, about
++ * 20 seconds if the host cannot be reached.
++ */
++static bool is_unc_on_other_host(const char *entry MAYBE_UNUSED,
++				 const char *path MAYBE_UNUSED)
++{
++#ifdef GIT_WINDOWS_NATIVE
++	size_t i;
++
++	/* leave the //?/ and //./ device prefixes to real_pathdup() */
++	if (!is_dir_sep(entry[0]) || !is_dir_sep(entry[1]) ||
++	    entry[2] == '?' || entry[2] == '.')
++		return false;
++	if (!is_dir_sep(path[0]) || !is_dir_sep(path[1]))
++		return true;
++	for (i = 2; entry[i] && !is_dir_sep(entry[i]); i++)
++		if (tolower(entry[i]) != tolower(path[i]))
++			return true;
++	return path[i] && !is_dir_sep(path[i]);
++#else
++	return false;
++#endif
++}
++
+ void path_allowlist_apply(const char *allowed, const char *target_path,
+ 			  bool *matches,
+ 			  bool (*allow_path)(const char *path, void *cbdata),
+@@ -1411,6 +1437,9 @@ void path_allowlist_apply(const char *allowed, const char *target_path,
+ 	if (!allow_path(allowed, allow_path_cbdata))
+ 		return;
+ 
++	if (is_unc_on_other_host(allowed, target_path))
++		return;
++
+ 	/*
+ 	 * A .gitconfig in $HOME may be shared across different
+ 	 * machines and the config variable entries may or may not
+diff --git a/t/t0033-safe-directory.sh b/t/t0033-safe-directory.sh
+index e103fe7109..d51fba5f5a 100755
+--- a/t/t0033-safe-directory.sh
++++ b/t/t0033-safe-directory.sh
+@@ -296,4 +296,48 @@ test_expect_success 'safe.directory set to asterisk' '
+ 	git -C repository/.git/refs for-each-ref
+ '
+ 
++# No host answers in 192.0.2.0/24 (RFC 5737), and resolving a path there takes
++# about 20 seconds. Windows remembers an unreachable host for a while, so vary
++# the address to keep a second run from passing by accident.
++test_expect_success MINGW 'UNC entry for another host is not resolved' '
++	test_when_finished "git config --global --unset-all safe.directory" &&
++	git init unc-repo &&
++	entry="//192.0.2.$(($$ % 254 + 1))/share" &&
++	git config --global --replace-all safe.directory "$entry" &&
++
++	# This has to be the first command that sees the entry.
++	start=$(date +%s) &&
++	test_must_fail git -C unc-repo rev-parse --git-dir 2>err &&
++	elapsed=$(($(date +%s) - start)) &&
++	test_grep "dubious ownership" err &&
++	test "$elapsed" -lt 10 &&
++
++	echo "$entry" >expect &&
++	git config --global safe.directory >actual &&
++	test_cmp expect actual &&
++
++	# and the entries after it still count
++	git config --global --add safe.directory "$(pwd)/unc-repo" &&
++	git -C unc-repo rev-parse --git-dir
++'
++
++test_lazy_prereq ADMIN_SHARE '
++	test_have_prereq MINGW &&
++	test -d "//localhost/$(pwd | sed "s/:/\$/")"
++'
++
++test_expect_success ADMIN_SHARE 'UNC entry for the same host still applies' '
++	test_when_finished "git config --global --unset-all safe.directory" &&
++	git init unc-same-host &&
++	share="//localhost/$(pwd | sed "s/:/\$/")" &&
++	git config --global --replace-all safe.directory \
++		"//otherhost.invalid/share" &&
++	test_must_fail git -C "$share/unc-same-host" rev-parse --git-dir &&
++	git config --global --replace-all safe.directory \
++		"$share/unc-same-host" &&
++	git -C "$share/unc-same-host" rev-parse --git-dir &&
++	git config --global --replace-all safe.directory "$share/*" &&
++	git -C "$share/unc-same-host" rev-parse --git-dir
++'
++
+ test_done
