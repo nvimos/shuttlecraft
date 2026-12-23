@@ -8,7 +8,7 @@ alias bc='bc -q'
 alias sort-log='sort -k1,1M -k2,2n -k3.2,3.9'       # syslog lines: month, day, hh:mm:ss
 wcl() { wc -l | tr -d ' \t'; }                       # line count, no padding
 xa() { xargs "$@"; }
-cutt() { cut -c "1-${COLUMNS:-$(tput cols)}"; }     # cut lines to the terminal width
+cutt() { cut -c "1-$(( ${COLUMNS:-$(tput cols)} - ${1:-0} ))"; }     # cut lines to the terminal width; cutt 5: 5 columns less
 
 ## grep by several patterns (from stdin; -A/-B/-C pass through to any)
 # all a b c: lines matching every pattern (-i first: ignore case).
