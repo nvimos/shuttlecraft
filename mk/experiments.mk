@@ -41,7 +41,7 @@ mingw64-old-deps: ## install the retiring MINGW64 toolchain and git's libraries 
 
 # git-mi on MINGW64: is the slower start-up of 2.56 the UCRT runtime? (No: it was gettext.)
 git-mingw64-old: ## build git like git-mi on the retiring MINGW64 toolchain (needs mingw64-old-deps), copy it to out/git-mingw64-old
-	$(call mingw64,if test ! -e /usr/src/git-mingw64/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mingw64 HEAD; fi && cd /usr/src/git-mingw64 && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(MIMALLOC_PATCH)); })
+	$(call mingw64,if test ! -e /usr/src/git-mingw64/.git; then git -C /usr/src/git worktree add -f --detach /usr/src/git-mingw64 HEAD; fi && cd /usr/src/git-mingw64 && p=$$(cygpath -u $(MIMALLOC_PATCH)) && { git apply --reverse --check $$p 2>/dev/null || git apply --index $$p; })
 	@Set-Content -Path '$(SRC)/git-mingw64/config.mak' -Value $(config-mak)
 	$(call mingw64,make -C /usr/src/git-mingw64 -j$$(nproc))
 	@$(call runnable,mingw64,git-mingw64,git-mingw64-old,/mingw64/bin)

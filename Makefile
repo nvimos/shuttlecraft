@@ -134,7 +134,7 @@ flags: ## write OPTFLAGS into the SDK's makepkg drop-ins and usr/src/git/config.
 
 git: ## build git.exe in usr/src/git (UCRT64, config.mak; patches/, mimalloc unless MIMALLOC is empty)
 	$(call ucrt,cd /usr/src/git && for p in $$(cygpath -u $(CURDIR))/patches/*.patch; do [[ $$p == */mimalloc.* ]] && continue; git apply --reverse --check $$p 2>/dev/null || git apply --index $$p || exit 1; done)
-	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && { test -d compat/mimalloc || git apply --index $$(cygpath -u $(MIMALLOC_PATCH)); }))
+	$(if $(MIMALLOC),$(call ucrt,cd /usr/src/git && p=$$(cygpath -u $(MIMALLOC_PATCH)) && { git apply --reverse --check $$p 2>/dev/null || git apply --index $$p; }))
 	$(call ucrt,make -C /usr/src/git -j$$(nproc))
 
 msys-pkgs: ## build the MSYS_PKGS packages (*.pkg.tar.xz next to each PKGBUILD)
