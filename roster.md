@@ -8,6 +8,25 @@ Which agents exist and how they do. Written by the PM only. The track record bel
 - Free quotas are usually per day: note the failure below, retry the same model after 24 hours.
 - Two failures on one model: next model in the list, with a row in the delegation log.
 
+## Console eligibility: frugal models only (2026-12-20)
+
+Only Free/unlimited and cheap-token $100 per month OpenCode Go models are enabled in
+the console (5 of 40 on). Every other model is disabled and would fail anyway: do
+not pick it. GLM-5.3 ($200 tier) is excluded: high limit, expensive tokens.
+Details and reasons: `~/ws/nvimos-away-team/roster.md`, "Console eligibility".
+
+- Enabled, the only candidates: `opencode-go/beam-contributor`,
+  `opencode-go/iceman-contributor-free`, `opencode-go/subq-savant-1.4-free`,
+  `opencode-go/deepseek-v4.1-flash`, `opencode-go/hy4-flash`.
+- Disabled, ineligible in the table below:
+  - `opencode/deepseek-v4.1-flash-free`, `opencode/muse-ember-1.1-free`: free-tier
+    `opencode/*` models are barred (D58); Muse Ember is also a $60 tier model.
+  - `vibe -p`: Vibe budget exhausted; route retired.
+  - `google/gemini-3-flash-preview`, `google/gemini-flash-latest`,
+    `google/gemini-3.5-flash-lite`: direct Google provider, barred (D58).
+  - Claude subagent, Haiku, `ask-gemini`, `ask-claude`: not OpenCode Go models; not
+    affected by the console, but ranked down as one-shot helpers.
+
 ## Active
 
 None.

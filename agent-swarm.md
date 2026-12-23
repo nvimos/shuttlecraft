@@ -12,23 +12,23 @@ decisions and the delegation log in `progress.md`, agents in `roster.md`, and wh
 
 | session | owns |
 |---|---|
-| build session | `no-perl`, the SDK and every build, release and branch runs, merges and pushes to `master` |
+| build session | the SDK and every build, release and branch runs, merges and pushes to `master` |
 | workflow session | nothing, finished 2026-12-13 |
 
 ## Lanes
 
 | lane | work | owned paths | build | state |
 |---|---|---|---|---|
-| `no-perl` | trim-tools, the Perl part | branch `no-perl`: `Makefile`, `scripts/`, `packages*.md`, `branch-build.yml` | yes | building |
+| `no-perl` | trim-tools, the Perl part | branch `no-perl`: `Makefile`, `scripts/`, `packages*.md`, `branch-build.yml` | yes | merged |
 | `agent-workflow` | these files | `agent-swarm.md`, `progress.md`, `roster.md`, one section of `CLAUDE.md` | no | merged |
 | `oha` | dropped, branch `PR-drop-oha` | `packages.go-cargo.md`, `packages.readme.md` | no | merged |
 | `bump-ci` | stop at the branch (auto-bump-git 3.3 is left: run it once) | `.github/workflows/bump.yml` | no | merged |
 | `small-edits` | installer-hardlinks 2.5, trim-tools 2.2 | `Makefile`, `packages.readme.md` | no | ready |
-| `unc-test` | upstream-safe-directory-unc 2 | `patches/`, `tasks.md` | to run it | ready to write |
+| `unc-test` | upstream-safe-directory-unc 2 | `patches/`, `tasks.md` | to run it | done, 2026-12-22 |
 | `release-proof` | ci-smoke-test 2.4, 2.5, 2.7; readme-fast-path 3.2 | `tasks.md` only | no | after a release with `no-perl` |
 | `hardlink-checks` | installer-hardlinks 3.1, 5.1, 5.4 | `scripts/link-duplicates.ps1` | yes | after `no-perl` |
 | `trim-checks` | trim-tools: `git gui` and `gitk` errors, sizes, closure guard, HTTPS and ssh prompts | `scripts/prune.ps1`, `scripts/smoke.sh` | yes | after `no-perl` |
-| `rust-toolchain` | bundle-rust-toolchain | `scripts/extras.sh` | yes | needs the owner's answers in its proposal |
+| `rust-toolchain` | bundle-rust-toolchain | `scripts/extras.sh` | no | closed (D11) |
 
 `hardlink-checks` and `trim-checks` need the build slot, so they run one after the other. The
 owner-only work is listed in `progress.md`.

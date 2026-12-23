@@ -50,8 +50,8 @@ two drift apart.
   remove anyway (documented), or record what was added in `$Dest\etc\defender-exclusions.txt` and
   remove only that.
 - **Workspaces:** the old script also excludes `C:\Users\jazzo\ws`, `Documents`, `Local Sites`,
-  `AppData\Local\nvim` and `H:\ws\UnrealEngine`. The installer cannot know those; leave them to the
-  user, or add a `-Workspace` parameter?
+  `AppData\Local\nvim` and `H:\ws\UnrealEngine`. The installer cannot know those. Decided: they stay
+  in the setup repo.
 - **%USERPROFILE%:** the old script deliberately does not exclude the home folder because that
   would stop scanning Downloads and browser caches. Keep that rule here, stated in the script.
 
@@ -66,5 +66,6 @@ two drift apart.
 - `scripts/install-setup.ps1`: Defender add/remove step, ported from `defender-exclusions.ps1`.
 - `Makefile`: `install-setup`/`uninstall-setup` pass the switch.
 - `README.md`: the Windows notes point at the script instead of only at the manual commands.
-- The setup repo (`gitbash-optimize`) and this script stay two copies of one list; decide whether
-  this one becomes the source of truth and the other is deleted.
+- `install-setup.ps1` is the source for Shuttlecraft's own entries (OP, 2026-12-22). The setup
+  repo (`gitbash-optimize`) keeps the workspaces and the winget Git; it still lists
+  `C:\Tools\Shuttlecraft` too, which can go once `install-setup.ps1 -Defender` has run there.

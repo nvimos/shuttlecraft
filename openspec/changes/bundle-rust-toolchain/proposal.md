@@ -1,5 +1,8 @@
 # Proposal
 
+**Closed (OP, 2026-12-22): no Rust toolchain in Shuttlecraft.** It would add 733 MB, and rustup
+already covers this machine. The text below is kept for the record.
+
 ## Why
 
 The Neovim setup needs a compiler toolchain anyway (tree-sitter parsers, plugins that build native
