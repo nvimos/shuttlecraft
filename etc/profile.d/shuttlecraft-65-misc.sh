@@ -65,13 +65,15 @@ shuttlecraft-version() {
 }
 # shuttlecraft-update-check: the newest release on GitHub, and how to get it when it is newer.
 shuttlecraft-update-check() {
-	local have want
+	local have want root dest
+	root=$(cygpath -m /); root=${root%/}
+	dest=${root%/*}/          # the folder above; not `cygpath /..`, which is / again
 	have=$(sed -n 's/^release //p' /etc/shuttlecraft-release 2>/dev/null)
 	want=$(curl -fsS https://api.github.com/repos/nvimos/shuttlecraft/releases/latest | jq -r .tag_name) || return
 	if [[ $have == "$want" ]]; then
 		echo "current $have"
 	else
 		echo "  newer $want (this is ${have:-a local build})"
-		echo "    get pwsh $(cygpath -w /)get-release.ps1 -Tag $want -Dest $(cygpath -w /..)"
+		echo "    get pwsh '$root/get-release.ps1' -Tag $want -Dest '$dest'"
 	fi
 }

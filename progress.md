@@ -57,7 +57,7 @@ jemalloc on Unix only. Read from the published crates, no build tried.
 
 ## Next
 
-1. Lane `update-check`, then the prompts in `trim-checks`.
+1. The prompts in `trim-checks`.
 
 ## Delegation log
 

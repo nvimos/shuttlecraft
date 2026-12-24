@@ -112,4 +112,10 @@ err=$(grep -vE 'cannot set terminal process group|no job control in this shell' 
 	fail "profile functions: $(tr '\n' ' ' <<< "$types")"
 (( ms <= budget )) && pass "login shell ${ms} ms" || fail "login shell ${ms} ms, budget ${budget} ms"
 
+# The update command installs beside this Shuttlecraft, not inside it (curl is faked: no network).
+update=$(bash -l -i -c 'curl() { echo "{\"tag_name\":\"v0\"}"; }; shuttlecraft-update-check' 2>/dev/null)
+dest=${update##*-Dest } dest=${dest//\'/}
+root=$(cygpath -m /) root=${root%/}
+[[ -n $update && -d ${dest%/}/${root##*/}/ucrt64/bin ]] && pass 'update command' || fail "update command: -Dest $dest"
+
 (( failed == 0 ))

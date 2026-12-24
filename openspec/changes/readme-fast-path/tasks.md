@@ -18,5 +18,6 @@
 - [x] 3.1 The `package` line writes the file (run against a temp dir); bash -n on the functions
 - [x] 3.2 `shuttlecraft-update-check` against a published release (2026-12-24: v2.56.1.windows.2
       reports v2.56.1.windows.2-2 as newer, and that one reports itself as current)
-- [ ] 3.3 Fix the command it prints: `-Dest` is the install itself (`/..` is `/` in bash), so the new
-      version would be unpacked inside the old one. It should be the parent folder, `C:\Tools`
+- [x] 3.3 Fix the command it prints: `-Dest` was the install itself (`/..` is `/` in bash), so the new
+      version would be unpacked inside the old one. Now the parent folder; `update command` in
+      `scripts/smoke.sh` checks it (2026-12-24)
