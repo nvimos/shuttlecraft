@@ -84,10 +84,9 @@ package updates changed tracked files. Not while a build is running. Run it twic
 upgrades the core and stops). If it fails on `/etc/inputrc` (`libreadline` and `git-extra` both
 ship it): save the file, `pacman -Su --overwrite /etc/inputrc` in an MSYS shell, copy it back.
 
-**The `no-perl` branch** (worktree `.claude/worktrees/no-perl`, own `local.mk` with
-`OUT = D:/ws/no-perl-out`) builds without Perl (`NO_PERL`, `packages.perl.md`); `master` still ships
-it. Its `branch-build.yml` builds and smoke-tests on GitHub and publishes nothing. Merge `master`
-into it when no build is running there.
+**Build a branch on GitHub without publishing:** `gh workflow run branch-build.yml --ref <branch>`
+builds and smoke-tests it. (It was made for `no-perl`, merged into `master` on 2026-12-13 and
+deleted; `D:/ws/no-perl-out` holds its old, unpruned local build.)
 
 **Test the prompt and shell changes in Shuttlecraft's own bash**
 (`pwsh -NoProfile -Command "& C:\Tools\Shuttlecraft\bin\bash.exe --login -i <script>"`): an agent's
@@ -121,9 +120,8 @@ user state (the user PATH) puts it back in a `finally`.
   SDK's makepkg drop-ins (`etc/makepkg*.conf.d/native.conf`).
 - No GUI: `NO_TCLTK = YesPlease` for git, and `scripts/prune.ps1` (end of `make shuttlecraft`)
   removes what the PortableGit and the packages still bring (Tcl/Tk, git gui, gitk, GCM, mintty,
-  `git-bash.exe`) and sets `credential.helper=wincred`. Perl stays on `master` (see the `no-perl`
-  branch); `fish` stays on both. `extras.sh` leaves tcl/tk and perl out
-  of the dependency closure and fails if GNU parallel is in it.
+  `git-bash.exe`) and sets `credential.helper=wincred`. `fish` stays. `extras.sh` leaves
+  tcl/tk and perl out of the dependency closure and fails if GNU parallel is in it.
 - No Perl: `NO_PERL = YesPlease`, and `prune.ps1` removes perl, its libraries, scripts with a perl
   shebang and their `package-versions.txt` lines. What that costs: `packages.perl.md`.
 - `NO_GETTEXT = YesPlease`: English only, no translations, no `libintl-8.dll` at start-up. The user
