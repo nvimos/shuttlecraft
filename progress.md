@@ -52,10 +52,12 @@ jemalloc on Unix only. Read from the published crates, no build tried.
 | 2026-11-28 | `smoke.yml` on `v2.56.1.windows.1-2` (run 46202039003) | failed `mlr` and `git status --help`; both changed on `master` since, not yet proven on a release |
 | 2026-12-13 | release runs for `dd12491`, `f615f24` | failed: `make git` quoting, then `release.sh` without `pwsh.exe`; both fixed, nothing published |
 | 2026-12-13 | git replacement on a copy of an install | every `git.exe` is ours, commit works; no full build yet |
+| 2026-12-23 | release run 51443921257, `smoke.yml` run 51450644820 | published `v2.56.1.windows.2-2`; every smoke check passed |
+| 2026-12-24 | `v2.56.1.windows.2-2` unpacked and linked in `C:\Tools` | `core.pager` and `profile functions` fail here only: OP's `~/.gitconfig` sets `cat`, and `cd` is an alias for `z` |
 
 ## Next
 
-1. Lane `small-edits`, then `hardlink-checks` and `trim-checks` (build slot).
+1. Lane `update-check`, then the prompts in `trim-checks`.
 
 ## Delegation log
 

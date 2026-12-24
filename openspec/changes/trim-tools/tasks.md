@@ -17,8 +17,9 @@
       (was: all eight, decided: no Perl in the distribution)
 - [x] 2.2 In `packages.readme.md`, record each removal with that one reason, not eight different
       ones
-- [ ] 2.3 Confirm `NO_PERL` (Git's own Perl scripts go too, ~70 MB), and if yes, drop the
-      `perl-*` dependencies the msys `git` package brings
+- [x] 2.3 Confirm `NO_PERL` (Git's own Perl scripts go too, ~70 MB), and if yes, drop the
+      `perl-*` dependencies the msys `git` package brings (D3; "no Perl" and "no left-out packages"
+      pass on v2.56.1.windows.2-2)
 - [x] 2.4 Split `packages.md` into installed and candidates, or state in the file that it is the
       installed list
 
@@ -29,7 +30,16 @@
 - [x] 3.2 `scripts/smoke.sh`: assert absence of `perl.exe`, `wish.exe`, `tclsh*.exe`,
       `git-gui.exe`, `gitk.exe`, `parallel.exe`, and that `etc/package-versions.txt` matches
       `packages.md`
-- [ ] 3.3 Measure the new unpacked and packed size, and record it in the proposal or CLAUDE.md
+- [x] 3.3 Measure the new unpacked and packed size (1 MB = 1024 * 1024 bytes; "linked" is after
+      `link-duplicates.ps1` on NTFS)
+
+  | release              | packed | unpacked | linked   | files  |
+  |----------------------|-------:|---------:|---------:|-------:|
+  | v2.56.1.windows.1    | 510 MB | 2,981 MB |          | 34,983 |
+  | v2.56.1.windows.2    | 484 MB | 2,348 MB |          | 20,065 |
+  | v2.56.1.windows.2-2  | 486 MB | 2,363 MB | 2,072 MB | 20,052 |
+
+  The 2 MB between the last two come from newer upstream packages: only git itself is pinned.
 
 ## 4. Docs
 
@@ -47,14 +57,15 @@
   them); GNU `parallel` fails the build. Perl is allowed.
 - 3.2: smoke checks that no left-out package is listed, not a full match with `packages.md`.
 
-## Follow-up tests (not run)
+## Follow-up tests
 
-- [ ] 1.3 `git gui` / `gitk` in a built Shuttlecraft: "not a git command" / "command not found",
-      no missing-DLL error
-- [ ] 3.3 Measure the unpacked and packed size and record it
-- [ ] `make git shuttlecraft smoke`: needs the `D:` Dev Drive (UAC mount), so nothing was built;
-      `prune.ps1` was only run on a copy of the installed GUI files
-- [ ] Check the `extras.sh` closure guard with the real pacman database
+- [x] 1.3 `git gui` / `gitk` in a built Shuttlecraft: "not a git command" / "command not found",
+      no missing-DLL error (smoke run 51450644820)
+- [x] 3.3 Measure the unpacked and packed size and record it (above)
+- [x] `make git shuttlecraft` and the smoke test: done by the release build (run 51443921257) and
+      smoke run 51450644820, not on this machine
+- [x] Check the `extras.sh` closure guard with the real pacman database: it let release build
+      51443921257 through. That it stops a build with `parallel` in it was not tried
 - [ ] HTTPS clone with a password through `wincred`; ssh passphrase prompt in the terminal
 
 ## Later: no Perl (2026-12-12)
@@ -62,3 +73,4 @@
 Reverses the "Perl stays" decision: see packages.perl.md.
 
 - [ ] 4.1 Full build and smoke: `man git`, `fish`, `git add -p`, `err 5` work without Perl
+      (2026-12-24, v2.56.1.windows.2-2: the first three work; `err` is not a command there)

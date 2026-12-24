@@ -23,15 +23,16 @@ decisions and the delegation log in `progress.md`, agents in `roster.md`, and wh
 | `agent-workflow` | these files | `agent-swarm.md`, `progress.md`, `roster.md`, one section of `CLAUDE.md` | no | merged |
 | `oha` | dropped, branch `PR-drop-oha` | `packages.go-cargo.md`, `packages.readme.md` | no | merged |
 | `bump-ci` | stop at the branch (auto-bump-git 3.3 is left: run it once) | `.github/workflows/bump.yml` | no | merged |
-| `small-edits` | installer-hardlinks 2.5, trim-tools 2.2 | `Makefile`, `packages.readme.md` | no | ready |
+| `small-edits` | installer-hardlinks 2.5, trim-tools 2.2 | `Makefile`, `packages.readme.md` | no | merged |
 | `unc-test` | upstream-safe-directory-unc 2 | `patches/`, `tasks.md` | to run it | done, 2026-12-22 |
-| `release-proof` | ci-smoke-test 2.4, 2.5, 2.7; readme-fast-path 3.2 | `tasks.md` only | no | after a release with `no-perl` |
-| `hardlink-checks` | installer-hardlinks 3.1, 5.1, 5.4 | `scripts/link-duplicates.ps1` | yes | after `no-perl` |
-| `trim-checks` | trim-tools: `git gui` and `gitk` errors, sizes, closure guard, HTTPS and ssh prompts | `scripts/prune.ps1`, `scripts/smoke.sh` | yes | after `no-perl` |
+| `release-proof` | ci-smoke-test 2.4, 2.5, 2.7; readme-fast-path 3.2 | `tasks.md` only | no | done, 2026-12-24 |
+| `hardlink-checks` | installer-hardlinks 3.1, 5.1, 5.4 | `scripts/link-duplicates.ps1` | yes | done, 2026-12-24 |
+| `trim-checks` | trim-tools: HTTPS and ssh prompts (the rest is done) | `scripts/prune.ps1`, `scripts/smoke.sh` | no | needs a real terminal |
+| `update-check` | readme-fast-path 3.3 | `etc/profile.d/shuttlecraft-65-misc.sh` | no | ready |
 | `rust-toolchain` | bundle-rust-toolchain | `scripts/extras.sh` | no | closed (D11) |
 
-`hardlink-checks` and `trim-checks` need the build slot, so they run one after the other. The
-owner-only work is listed in `progress.md`.
+The `no-perl` branch and its worktree were deleted on 2026-12-24. The owner-only work is listed in
+`progress.md`.
 
 Every push to `master` that changes more than docs builds and publishes a release.
 

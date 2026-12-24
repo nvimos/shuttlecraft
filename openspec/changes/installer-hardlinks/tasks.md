@@ -41,7 +41,7 @@ already links after robocopy. 2.6 needs a built tree.
 
 ## 5. Follow-up tests (not run)
 
-- [ ] 5.1 `make shuttlecraft`, then `make smoke` on the linked tree (needs D:)
+- [x] 5.1 The smoke test on a linked tree: run 51450644820, after `get-release.ps1` linked it
 - [ ] 5.2 `make install` twice over the same folder, then `make smoke SMOKE_DIR=<DEST>` (changes an
       installed folder)
 - [ ] 5.3 `get-release.ps1 -Setup` against a published release that carries the script (changes the
