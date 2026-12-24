@@ -201,9 +201,9 @@ release tagged like the git it builds: `v2.56.1.windows.1`, a rebuild of the sam
 `v2.56.1.windows.1-2`, ... Git moves only with `make bump` and a commit. Pushes that only change
 the README, CLAUDE.md or bench data don't build. See `.github/workflows/release.yml`.
 
-After every release, `smoke.yml` installs it on a clean runner the way a user does
-(`get-release.ps1`, `install-setup.ps1`), runs `scripts/smoke.sh` in it and uninstalls it.
-`make smoke` runs the same checks on a local build.
+After every release, `check-release.yml` installs it on a clean runner the way a user does
+(`get-release.ps1`, `install-setup.ps1`), runs `scripts/check-build.sh` in it and uninstalls it.
+`make check-build` runs the same checks on a local build.
 
 `bump.yml` looks for a new Git for Windows tag every day. It pushes a `bump/<tag>` branch when the
 patches carry over (merge it by hand), or opens an issue when one conflicts. Then, in this order:

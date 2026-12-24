@@ -119,7 +119,7 @@ for f in $(archive $(comm -12 <(echo "$tree") <(echo "$have"))); do
 done
 
 # Every program and DLL in ucrt64/bin and usr/bin must find its DLLs in its own folder or in
-# System32 (api-ms-* and ext-ms-* are API sets, not files). Reports only; `make smoke` fails.
+# System32 (api-ms-* and ext-ms-* are API sets, not files). Reports only; `make check-build` fails.
 for x in "$dest"/ucrt64/bin/*.exe "$dest"/ucrt64/bin/*.dll "$dest"/usr/bin/*.exe "$dest"/usr/bin/*.dll; do
 	for d in $(/ucrt64/bin/objdump -p "$x" 2>/dev/null | sed -n 's/^\s*DLL Name: //p'); do
 		[[ ${d,,} == api-ms-* || ${d,,} == ext-ms-* ]] && continue

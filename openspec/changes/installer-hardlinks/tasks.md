@@ -42,7 +42,7 @@ already links after robocopy. 2.6 needs a built tree.
 ## 5. Follow-up tests (not run)
 
 - [x] 5.1 The smoke test on a linked tree: run 51450644820, after `get-release.ps1` linked it
-- [ ] 5.2 `make install` twice over the same folder, then `make smoke SMOKE_DIR=<DEST>` (changes an
+- [ ] 5.2 `make install` twice over the same folder, then `make check-build check_dir=<DEST>` (changes an
       installed folder)
 - [ ] 5.3 `get-release.ps1 -Setup` against a published release that carries the script (changes the
       user PATH)

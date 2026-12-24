@@ -1,39 +1,43 @@
 #!/usr/bin/env bash
-# Smoke test of a built or installed Shuttlecraft. Runs inside Shuttlecraft's own login shell,
-# so / is the Shuttlecraft folder (make smoke, .github/workflows/smoke.yml):
+# Check a built or installed Shuttlecraft. Runs inside Shuttlecraft's own login shell,
+# so / is the Shuttlecraft folder (make check-build, .github/workflows/check-release.yml):
 #
-#   <Shuttlecraft>\bin\bash.exe -l scripts/smoke.sh [git-version]
+#   <Shuttlecraft>\bin\bash.exe -l scripts/check-build.sh [git-version]
 #
 # git-version (2.56.1.windows.1) is what `git version` must print; empty = not checked.
-# SMOKE_SHELL_MS: start-up budget of an interactive login shell (default 3000).
+# CHECK_SHELL_MS: start-up budget of an interactive login shell (default 3000).
 # Prints one line per check, `passed <check>` or `failed <check> <detail>`; exit 1 if any failed.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 want=${1:-}
-budget=${SMOKE_SHELL_MS:-3000}
+budget=${CHECK_SHELL_MS:-3000}
 failed=0
 pass() { printf '%7s %s\n' passed "$*"; }
 fail() { printf '%7s %s\n' failed "$*"; failed=$((failed + 1)); }
 work=$(mktemp -d 2>/dev/null || mktemp -d -p "$HOME")
 trap 'rm -rf "$work"' EXIT
 
+# Test Shuttlecraft, not the settings of whoever runs this: an empty home folder, no git overrides.
+mkdir "$work/home" && export HOME=$work/home
+unset GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM GIT_CONFIG_NOSYSTEM GIT_CONFIG_COUNT GIT_PAGER PAGER BASH_ENV XDG_CONFIG_HOME
+
 # DLLs: every program and DLL in ucrt64/bin and usr/bin finds what it imports.
 ps=$(command -v pwsh || command -v powershell)
 if out=$("$ps" -NoProfile -File "$(cygpath -w "$here/dll-check.ps1")" -Root "$(cygpath -w /)" \
-	-Allow "$(cygpath -w "$here/smoke-dll-allow.txt")" 2>&1); then
+	-Allow "$(cygpath -w "$here/check-build-dll-allow.txt")" 2>&1); then
 	pass dlls
 else
 	while IFS= read -r l; do fail "dlls ${l#missing }"; done <<< "$out"
 fi
 
-# Tools: each line of smoke-tools.txt runs and exits 0.
+# Tools: each line of check-build-tools.txt runs and exits 0.
 n=0 before=$failed
 while read -r cmd args; do
 	[[ -z $cmd || $cmd == '#'* ]] && continue
 	n=$((n + 1))
 	# shellcheck disable=SC2086
 	timeout 20 "$cmd" $args </dev/null >/dev/null 2>&1 || fail "tool $cmd $args (exit $?)"
-done < "$here/smoke-tools.txt"
+done < "$here/check-build-tools.txt"
 (( failed == before )) && pass "tools ($n)"
 
 # git: version, mimalloc, a commit round trip, delta as the pager.
@@ -45,7 +49,7 @@ fi
 MIMALLOC_SHOW_STATS=1 git version 2>&1 >/dev/null | grep -q 'heap stats' && pass 'git mimalloc' || fail 'git mimalloc (no heap stats)'
 (
 	cd "$work" && git -c init.defaultBranch=main init -q repo && cd repo &&
-	git config user.name smoke && git config user.email smoke@example.invalid && git config core.autocrlf false &&
+	git config user.name check && git config user.email check@example.invalid && git config core.autocrlf false &&
 	printf 'one\n' > a.txt && git add a.txt && git commit -qm one &&
 	printf 'two\n' >> a.txt && git commit -qam two &&
 	test -z "$(git status --porcelain)" &&

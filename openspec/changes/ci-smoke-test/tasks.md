@@ -20,3 +20,4 @@
 - [x] 2.5 `mlr`: pinned to v6.23.0 (v6.23.1 and v6.24.0 hold a file name with a quote, which `go install` rejects). Ships in v2.56.1.windows.2-2; unpin when upstream renames the file.
 - [x] 2.6 `git <cmd> --help`: git started the viewer with the compile-time `SHELL_PATH` (the build machine's SDK `sh`). Fixed by `patches/help-shell-path.patch` (sh from PATH) and quoting `man.shuttlecraft.cmd`.
 - [x] 2.7 `git status --help` passes in the smoke test of v2.56.1.windows.2-2 (run 51450644820).
+- [x] 2.8 Renamed (OP, 2026-12-24): `smoke.sh` is `check-build.sh`, `make smoke` is `make check-build`, `smoke.yml` is `check-release.yml`. It runs with an empty home folder, so personal settings (`core.pager`, a `cd` alias) no longer fail it.

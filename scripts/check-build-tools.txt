@@ -1,4 +1,4 @@
-# Commands `make smoke` runs, one per line: the command and its arguments. Each must exit 0
+# Commands `make check-build` runs, one per line: the command and its arguments. Each must exit 0
 # within 20 s. It proves the program starts (its DLLs load) and runs. Lines starting with #
 # are skipped. Programs that need a terminal or a daemon are left out.
 git --version

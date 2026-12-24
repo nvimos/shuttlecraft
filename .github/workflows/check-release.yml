@@ -1,8 +1,8 @@
 # Test a published release the way a user gets it, on a clean Windows runner: get-release.ps1
-# (download, SHA-256, attestation, unpack), install-setup.ps1, the smoke tests in the installed
-# Shuttlecraft (scripts/smoke.sh), then install-setup.ps1 -Uninstall.
+# (download, SHA-256, attestation, unpack), install-setup.ps1, the checks in the installed
+# Shuttlecraft (scripts/check-build.sh), then install-setup.ps1 -Uninstall.
 # Runs after every successful release build, or by hand for any tag (default: the newest).
-name: smoke
+name: check-release
 
 on:
   workflow_run:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  check:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-2025
     timeout-minutes: 30
@@ -64,9 +64,9 @@ jobs:
           if ($p.commandline -notlike "*$env:DEST\bin\bash.exe*") { throw "fragment runs $($p.commandline)" }
           'checked user PATH and Windows Terminal fragment'
 
-      - name: Smoke tests
+      - name: Check the build
         run: |
-          & "$env:DEST\bin\bash.exe" -l "$($env:GITHUB_WORKSPACE -replace '\\', '/')/scripts/smoke.sh" $env:GIT_VERSION
+          & "$env:DEST\bin\bash.exe" -l "$($env:GITHUB_WORKSPACE -replace '\\', '/')/scripts/check-build.sh" $env:GIT_VERSION
           if ($LASTEXITCODE) { exit 1 }
 
       - name: git from cmd (the cmd\git.exe wrapper on PATH)

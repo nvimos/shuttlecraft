@@ -27,7 +27,7 @@ decisions and the delegation log in `progress.md`, agents in `roster.md`, and wh
 | `unc-test` | upstream-safe-directory-unc 2 | `patches/`, `tasks.md` | to run it | done, 2026-12-22 |
 | `release-proof` | ci-smoke-test 2.4, 2.5, 2.7; readme-fast-path 3.2 | `tasks.md` only | no | done, 2026-12-24 |
 | `hardlink-checks` | installer-hardlinks 3.1, 5.1, 5.4 | `scripts/link-duplicates.ps1` | yes | done, 2026-12-24 |
-| `trim-checks` | trim-tools: HTTPS and ssh prompts (the rest is done) | `scripts/prune.ps1`, `scripts/smoke.sh` | no | needs a real terminal |
+| `trim-checks` | trim-tools: HTTPS and ssh prompts (the rest is done) | `scripts/prune.ps1`, `scripts/check-build.sh` | no | needs a real terminal |
 | `update-check` | readme-fast-path 3.3 | `etc/profile.d/shuttlecraft-65-misc.sh` | no | done, 2026-12-24 |
 | `rust-toolchain` | bundle-rust-toolchain | `scripts/extras.sh` | no | closed (D11) |
 

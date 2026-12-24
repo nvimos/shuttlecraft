@@ -21,7 +21,7 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
 ## Workflow
 
 `make fetch` -> `make flags git` -> `make shuttlecraft` (runs `stage`, `release.sh`, overlays,
-`extras`, `prune.ps1`, post-install, the git replacement, linking) -> `make smoke` -> `make bench` / `bench-git` / `bench-status` -> `make install D=...`
+`extras`, `prune.ps1`, post-install, the git replacement, linking) -> `make check-build` -> `make bench` / `bench-git` / `bench-status` -> `make install D=...`
 -> `make install-setup`. `make shell` opens an SDK shell.
 
 - **Shuttlecraft** is the name of this distribution (the user's choice; not "PortableGit"):
@@ -37,7 +37,7 @@ Start with `make help`. Recipes run in pwsh (see the user's global CLAUDE.md for
   stays the `official` baseline until it is uninstalled.
 - Only our git ships: `scripts/replace-stock-git.ps1` (end of `make shuttlecraft`, before linking)
   overwrites the MSYS git that `release.sh` puts in `usr/bin` and `usr/lib/git-core` with ours and
-  its DLLs; `smoke.sh` fails if a `git.exe` differs from `ucrt64/bin/git.exe`.
+  its DLLs; `check-build.sh` fails if a `git.exe` differs from `ucrt64/bin/git.exe`.
 - `scripts/link-duplicates.ps1` hardlinks byte-identical `.exe`/`.dll` files (mostly our git under
   its ~150 names). `shuttlecraft`, `install` and
   `get-release.ps1` run it. **robocopy and `cp` write through hardlinks**: run it with `-Unlink`
@@ -76,7 +76,7 @@ as `make flags` does, `git apply --index` the other patches then the mimalloc pa
 in an SDK UCRT64 shell, and check that `./git.exe --version` ends in `.uncskip`.
 
 **Bump git:** `make bump TAG=<tag>` (all patches, 3-way, in the worktree `usr/src/git-bump`), check
-the build as above, commit `patches/`, then `make src flags git shuttlecraft smoke`. A conflict
+the build as above, commit `patches/`, then `make src flags git shuttlecraft check-build`. A conflict
 leaves the worktree and prints the steps. Pushing `master` publishes a release.
 
 **Update the SDK:** `make sdk-update` (`pacman -Syu`), never `git reset` in the SDK clone: earlier
@@ -85,7 +85,7 @@ upgrades the core and stops). If it fails on `/etc/inputrc` (`libreadline` and `
 ship it): save the file, `pacman -Su --overwrite /etc/inputrc` in an MSYS shell, copy it back.
 
 **Build a branch on GitHub without publishing:** `gh workflow run branch-build.yml --ref <branch>`
-builds and smoke-tests it. (It was made for `no-perl`, merged into `master` on 2026-12-13 and
+builds and checks it. (It was made for `no-perl`, merged into `master` on 2026-12-13 and
 deleted; `D:/ws/no-perl-out` holds its old, unpruned local build.)
 
 **Test the prompt and shell changes in Shuttlecraft's own bash**
@@ -98,7 +98,7 @@ the failure. `timeout` needs `--foreground`, or Ctrl-C does not reach git.
 `D:/ws/git-rebuild` for unpushed commits (on 2026-12-13 two changes were built from old proposals).
 
 **GitHub Actions** (`.github/workflows/`): `release.yml` builds and publishes on every push to
-`master` (docs and bench data excepted), `smoke.yml` tests each release, `bump.yml` runs
+`master` (docs and bench data excepted), `check-release.yml` tests each release, `bump.yml` runs
 `make bump`. A new patch or build step has to reach all of: the Makefile, `scripts/bump.sh`,
 `bump.yml`'s messages and the release notes in `release.yml`.
 
@@ -242,8 +242,8 @@ reads `progress.md` (decisions, open questions) and `agent-swarm.md` (lanes) fir
 - An agent that moves or rewrites a file does not run beside agents that read it.
 
 **Done means proven**
-- Every bug found gets a check that fails without the fix, normally a line in `scripts/smoke.sh`
-  or `scripts/smoke-tools.txt`.
+- Every bug found gets a check that fails without the fix, normally a line in `scripts/check-build.sh`
+  or `scripts/check-build-tools.txt`.
 - Builders don't grade their own work. Reviewers ask whether a check proves the behaviour or only
   repeats the code.
 - Try it as a user would: the built Shuttlecraft, in its own login shell.
